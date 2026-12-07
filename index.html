@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album Finder cho Soulseek</title>
+<meta name="description" content="Nhập tên bài hát hoặc nghệ sĩ để tìm album chứa bài đó, xem tracklist và copy câu tìm kiếm cho Soulseek.">
+<meta name="theme-color" content="#121318">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE   gọn, tự tin — một công cụ dùng hằng ngày
+   IDEA    lục thùng đĩa: mỗi kết quả là một bìa đĩa có nhãn và câu lệnh tìm
+   PICTURE dải mực đen chứa ô tìm kiếm; bên dưới là chồng bìa đĩa
+   COLOUR  mực #121318, giấy trắng, nhãn xanh cobalt; TYPE Archivo + system
+   LAYOUT  1 cột tối đa 760px; trên điện thoại thẻ full-width */
+:root{--bg:#f3f3f0;--card:#fff;--ink:#141519;--mute:#5b5e68;--line:#e1e1db;--band:#121318;--acc:#2b45f5;--accSoft:#e8ebff;--hl:#eef0ff;--warn:#fde8e0;--warnInk:#a6401d}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0f12;--card:#18191e;--ink:#ececf0;--mute:#9b9daa;--line:#2a2b33;--band:#07080a;--acc:#8391ff;--accSoft:#23284d;--hl:#1f2342;--warn:#3a2219;--warnInk:#f0a487}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.band{background:var(--band);color:#f1f1f4;padding:20px 0 22px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.disc{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,#8391ff 0 17%,#0b0b0d 18% 21%,#2b2c33 22% 24%,#17181c 25% 40%,#2a2b31 41% 42%,#17181c 43% 61%,#2a2b31 62% 63%,#17181c 64%)}
+h1{font:800 22px/1.1 Archivo,system-ui,sans-serif;margin:0}
+.sub{margin:3px 0 0;font-size:14px;color:#a9abb6}
+form{display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
+@media(max-width:560px){.fields{grid-template-columns:minmax(0,1fr)}}
+.fld{display:grid;gap:4px}
+.fld span{font-size:13px;color:#a9abb6}
+.band input,.band select{height:48px;border-radius:10px;border:1px solid #2f3139;background:#1d1e24;color:#f1f1f4;padding:0 14px;font-size:16px;width:100%}
+.band input::placeholder{color:#737684}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:#1d1e24;border:1px solid #2f3139;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:#c9cbd4;height:40px;padding:0 12px;border-radius:7px;font-size:14px}
+.seg button[aria-pressed=true]{background:#f1f1f4;color:#121318;font-weight:600}
+.band select#cc{width:auto;height:46px;padding:0 10px}
+.brand>div:nth-child(2){flex:1}
+#install{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3d48;background:none;color:#f1f1f4;font-weight:600;font-size:14px}
+.go{margin-left:auto;height:46px;padding:0 26px;border:0;border-radius:10px;background:#2b45f5;color:#fff;font-weight:700;font-size:16px}
+@media(max-width:420px){.go{flex:1 0 100%}}
+</style>
+<header class="band">
+ <div class="wrap">
+  <div class="brand"><div class="disc" aria-hidden="true"></div><div><h1>Album Finder</h1><p class="sub">Từ tên bài hát ra album chứa nó — để tìm trên Soulseek</p></div><button type="button" id="install" hidden>Cài app</button></div>
+  <form id="f" autocomplete="off">
+   <div class="fields">
+    <label class="fld"><span>Tên bài hát (hoặc dán link YouTube/Spotify)</span><input id="song" type="search" placeholder="vd: アイドル, Lemon, Bohemian Rhapsody" enterkeyhint="search"></label>
+    <label class="fld"><span>Nghệ sĩ</span><input id="artist" type="search" placeholder="vd: YOASOBI, Kenshi Yonezu" enterkeyhint="search"></label>
+   </div>
+   <div class="row">
+    <div class="seg" role="group" aria-label="Nguồn dữ liệu"><button type="button" data-src="mb" aria-pressed="true">MusicBrainz</button><button type="button" data-src="it" aria-pressed="false">Apple Music</button></div>
+    <select id="cc" aria-label="Kho Apple Music theo quốc gia" hidden><option value="US">US</option><option value="JP">Nhật</option><option value="VN">Việt Nam</option><option value="KR">Hàn</option><option value="GB">UK</option></select>
+    <button class="go" type="submit">Tìm album</button>
+   </div>
+  </form>
+ </div>
+</header>
+
+<style>
+main{padding:18px 16px 64px}
+#status{font-size:14px;color:var(--mute);margin:0 0 12px;min-height:21px}
+#shared{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--accSoft);font-size:14px;overflow-wrap:anywhere}
+#status.err{color:#c23b22}
+.spin{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px;background:conic-gradient(var(--acc) 0 25%,var(--ink) 25% 50%,var(--acc) 50% 75%,var(--ink) 75%);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.wrapb{flex-wrap:wrap;overflow:visible}
+.lbl{flex:none;align-self:center;font-size:13px;color:var(--mute)}
+.chip{flex:none;height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.6;margin-left:6px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.top{display:flex;gap:14px}
+.cov{width:78px;height:78px;flex:none;border-radius:6px;overflow:hidden;background:radial-gradient(circle,#c9ccd8 0 13%,#0d0d10 14% 16%,#24252b 17% 45%,#33343b 46% 47%,#1c1d22 48% 70%,#2c2d33 71% 72%,#1c1d22 73%);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.info h3{margin:0;font:600 17px/1.25 Archivo,system-ui,sans-serif;overflow-wrap:anywhere}
+.meta{margin:4px 0 0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 7px;border-radius:5px;background:var(--accSoft);color:var(--acc);margin-right:5px}
+.tag.w{background:var(--warn);color:var(--warnInk)}
+.hit{margin:4px 0 0;font-size:14px}
+.as{margin:2px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.q{display:flex;align-items:center;gap:8px;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px}
+.q code{flex:1;font:500 15px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.q .why{display:block;font:12px/1.3 system-ui,sans-serif;color:var(--mute)}
+.cp{flex:none;height:40px;min-width:64px;padding:0 14px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
+@media (prefers-color-scheme:dark){.cp{color:#0e0f12}}
+.cp.s{background:none;color:var(--acc);border:1px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.lk{height:40px;padding:0 10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;border-radius:8px}
+.lk:hover{background:var(--accSoft)}
+.more{display:grid;gap:6px}
+.more .q{margin-top:0}
+.more .q code{font-size:14px}
+.tl{margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+.tlh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.tlh select{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:14px;max-width:100%}
+.tlh a{color:var(--acc);font-weight:600;white-space:nowrap}
+.load{font-size:14px;color:var(--mute);margin:4px 0}
+ol.trk{list-style:none;margin:0;padding:0}
+.trk li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:7px 8px;border-radius:8px;font-size:15px}
+.trk li.dh{display:block;font-size:13px;font-weight:600;color:var(--mute);padding:10px 8px 2px}
+.trk .n{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.trk .d{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trk .t{overflow-wrap:anywhere}
+.trk li.on{background:var(--hl);font-weight:600}
+.trk li.on .n{color:var(--acc)}
+.trk small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.moreres{display:block;width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px}
+.empty p{margin:0 0 8px}
+#intro h2{font:600 18px/1.2 Archivo,system-ui,sans-serif;margin:6px 0 10px}
+.steps{margin:0 0 22px;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:600 15px Archivo,system-ui,sans-serif}
+.tips{margin:0 0 22px;padding-left:1.2em;display:grid;gap:6px;color:var(--mute);font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;max-width:calc(100vw - 32px);pointer-events:none;z-index:9;overflow-wrap:anywhere}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<main class="wrap">
+ <p id="shared" hidden></p>
+ <p id="status" role="status" aria-live="polite"></p>
+ <div id="artistBar" class="bar" hidden></div>
+ <div id="catBar" class="bar" hidden></div>
+ <div id="list"></div>
+ <section id="intro">
+  <div id="hist"></div>
+  <h2>Cách dùng</h2>
+  <ol class="steps">
+   <li><div><b>Nhập tên bài hát</b>, thêm nghệ sĩ để ra đúng bài. Đang nghe trên YouTube Music, Spotify hay YouTube thì bấm <b>Chia sẻ → Album Finder</b>, app tự điền và tìm.</div></li>
+   <li><div><b>Chọn album</b> trong danh sách, bấm “Xem tracklist” để chắc bài bạn cần có trong đó (bài khớp được tô màu).</div></li>
+   <li><div><b>Bấm Seeker</b> rồi chọn <b>“Search Here”</b> trong menu Chia sẻ: Seeker mở sẵn ô tìm với tên album. Hoặc bấm Copy rồi tự dán.</div></li>
+  </ol>
+  <h2>Mẹo</h2>
+  <ul class="tips">
+   <li>Nhạc Nhật/Hàn trên MusicBrainz thường lưu tên gốc (アイドル, 紅蓮華). Tên romaji không ra thì thử tên gốc, hoặc chuyển sang Apple Music.</li>
+   <li>Tên nghệ sĩ viết Latin vẫn được: “Kenshi Yonezu” sẽ tự nhận ra 米津玄師.</li>
+   <li>Dán link YouTube/YouTube Music/Spotify vào ô tên bài rồi bấm Tìm cũng được. Link Spotify chỉ cho biết tên bài, nên điền thêm nghệ sĩ nếu kết quả bị lẫn.</li>
+   <li>Soulseek khớp theo đường dẫn thư mục, nên “Nghệ sĩ + Album” là câu tìm hiệu quả nhất. Không ra thì mở “Query khác”: chỉ tên album, tên Latin, hoặc thêm “flac”.</li>
+   <li>Không nhớ nghệ sĩ? Dùng Apple Music: kết quả xếp theo độ phổ biến. MusicBrainz đầy đủ phiên bản hơn nhưng không xếp theo độ hot.</li>
+   <li>“Chỉ bản gốc” ẩn các album chỉ có bản live, instrumental, remix hay TV size.</li>
+  </ul>
+ </section>
+</main>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const E={f:$('#f'),song:$('#song'),artist:$('#artist'),cc:$('#cc'),st:$('#status'),ab:$('#artistBar'),cb:$('#catBar'),list:$('#list'),intro:$('#intro'),hist:$('#hist'),toast:$('#toast'),shared:$('#shared'),install:$('#install')};
+const S={src:'mb',groups:[],view:[],cat:'all',art:'all',orig:true,mode:'song',tok:0,artists:[],pick:null,song:'',artist:'',lim:40,count:0,note:''};
+const CATS=['Album','EP','Single','OST','Tổng hợp','Live','Remix','Khác'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=s=>(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
+const isLatin=s=>!!s&&!/[^\u0000-\u024f\u1e00-\u1eff]/.test(s);
+const year=d=>(d||'').slice(0,4);
+const dur=ms=>{if(!ms)return'';const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const canShare=typeof navigator.share==='function';
+// nút gửi sang Seeker (qua menu Chia sẻ của Android) + nút Copy
+const qBtns=(q,small)=>(canShare?`<button type="button" class="cp${small?' s':''}" data-share="${esc(q)}">Seeker</button>`:'')+`<button type="button" class="cp${canShare||small?' s':''}" data-copy="${esc(q)}">Copy</button>`;
+
+/* ---------- mạng ---------- */
+let mbLast=0,mbQ=Promise.resolve();
+function mb(path){ // MusicBrainz cho phép ~1 yêu cầu/giây
+ const run=async()=>{
+  for(let i=0;i<4;i++){
+   const w=mbLast+1100-Date.now(); if(w>0) await sleep(w);
+   mbLast=Date.now();
+   let r;
+   try{r=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json')}
+   catch(e){if(i<3){await sleep(1200);continue}throw new Error('Không kết nối được MusicBrainz. Kiểm tra mạng rồi thử lại.')}
+   if(r.status===503||r.status===429){await sleep(1500*(i+1));continue}
+   if(r.status===404) throw new Error('MusicBrainz không có dữ liệu này.');
+   if(!r.ok) throw new Error('MusicBrainz báo lỗi '+r.status+'.');
+   return r.json();
+  }
+  throw new Error('MusicBrainz đang quá tải, thử lại sau vài giây.');
+ };
+ const p=mbQ.then(run,run); mbQ=p.catch(()=>{}); return p;
+}
+async function it(path){
+ let r;
+ try{r=await fetch('https://itunes.apple.com/'+path)}catch(e){throw new Error('Không kết nối được Apple Music. Kiểm tra mạng rồi thử lại.')}
+ if(!r.ok) throw new Error('Apple Music báo lỗi '+r.status+'.');
+ return r.json();
+}
+const lq=s=>s.replace(/([+\-&|!(){}\[\]^"~*?:\\\/])/g,'\\$1');
+const ph=s=>'"'+s.replace(/(["\\])/g,'\\$1')+'"';
+const words=s=>s.trim().split(/\s+/).map(lq).join(' AND ');
+
+/* ---------- phân loại ---------- */
+const VAR=[['live',/\blive\b|ライブ/i],['instrumental',/instrumental|off ?vocal|karaoke|カラオケ|backing track|\binst\b/i],['TV size',/tv ?size|tv ?ver|anime ?(size|edit|ver)|アニメサイズ|tvサイズ/i],['remix',/remix|\brmx\b|sped ?up|slowed|nightcore/i],['acoustic',/acoustic|unplugged|アコースティック/i]];
+function variant(t,dis,video){if(video)return 'video';const s=(t||'')+' '+(dis||'');for(const[k,re]of VAR)if(re.test(s))return k;return ''}
+function cat(p,s){s=s||[];if(s.includes('Live'))return'Live';if(s.includes('Compilation'))return'Tổng hợp';if(s.includes('Soundtrack'))return'OST';if(s.includes('Remix')||s.includes('DJ-mix'))return'Remix';return['Album','EP','Single'].includes(p)?p:'Khác'}
+const acName=ac=>(ac||[]).map(c=>(c.name||c.artist?.name||'')+(c.joinphrase||'')).join('').trim();
+function latinName(a){
+ if(!a)return'';if(isLatin(a.name))return a.name;
+ const al=(a.aliases||[]).find(x=>/^en/i.test(x.locale||'')&&x.primary)||(a.aliases||[]).find(x=>isLatin(x.name)&&x.type==='Artist name');
+ if(al)return al.name;
+ const sn=a['sort-name']||'';return isLatin(sn)?(sn.includes(', ')?sn.split(', ').reverse().join(' '):sn):'';
+}
+const STR={Official:0,Promotion:1,Bootleg:2};
+const FR=f=>/^(cd|sacd|hdcd|shm|blu-spec)/i.test(f)?0:/digital/i.test(f)?1:!f?2:/vinyl|cassette|"/i.test(f)?3:/dvd|blu-ray|video|vhs/i.test(f)?5:2;
+const edSort=(a,b)=>(STR[a.status]??3)-(STR[b.status]??3)||FR(a.format)-FR(b.format)||(a.date||'9999').localeCompare(b.date||'9999');
+const edLabel=e=>[year(e.date)||'?',e.country,e.format,e.count?e.count+' bài':'',e.status&&e.status!=='Official'?e.status:'',e.dis].filter(Boolean).join(' · ');
+function newGroup(o){return Object.assign({alt:new Set(),recs:new Map(),vars:new Set(),orig:false,eds:null,num:'',total:0,date:'',va:false,la:''},o)}
+function groupMB(recs){
+ const uv=variant(S.song),G=new Map();
+ for(const r of recs){
+  let v=variant(r.title,r.disambiguation,r.video); if(v===uv)v='';
+  for(const rel of r.releases||[]){
+   const rg=rel['release-group']; if(!rg?.id)continue;
+   const ac=rel['artist-credit']||r['artist-credit'];
+   let g=G.get(rg.id);
+   if(!g){
+    const ma=ac?.[0]?.artist,rich=(r['artist-credit']||[]).find(c=>c.artist?.id===ma?.id)?.artist;
+    const va=/various artists/i.test(acName(ac));
+    g=newGroup({src:'mb',id:rg.id,title:rg.title||rel.title,cat:va?'Tổng hợp':cat(rg['primary-type'],rg['secondary-types']),artist:acName(ac),qa:ma?.name||'',va,la:latinName(S.pick&&S.pick.id===ma?.id?S.pick:(rich||ma)),eds:[]});
+    G.set(rg.id,g);
+   }
+   g.recs.set(r.id,{title:r.title,v});
+   if(v)g.vars.add(v);else g.orig=true;
+   if(rel.title&&norm(rel.title)!==norm(g.title))g.alt.add(rel.title);
+   if(rel.status==='Pseudo-Release')continue;
+   const m=(rel.media||[])[0]||{},t=(m.track||[])[0]||{};
+   let ed=g.eds.find(e=>e.id===rel.id);
+   if(!ed){ed={id:rel.id,status:rel.status||'',date:rel.date||'',country:rel.country||'',format:m.format||'',count:rel['track-count']||0,dis:rel.disambiguation||'',hits:[]};g.eds.push(ed)}
+   ed.hits.push({n:t.number||'',disc:m.position||1,v});
+   if(rel.date&&(!g.date||rel.date<g.date))g.date=rel.date;
+  }
+ }
+ return [...G.values()].filter(g=>g.eds.length).map(g=>{
+  g.eds.sort(edSort);
+  const e=g.eds.find(e=>e.hits.some(h=>!h.v))||g.eds[0],h=e.hits.find(h=>!h.v)||e.hits[0];
+  g.num=h&&h.n?'#'+h.n+(h.disc>1?' (đĩa '+h.disc+')':''):'';g.total=e.count;g.edId=e.id;g.rank=-g.eds.length;
+  g.promo=g.eds.every(x=>x.status!=='Official');g.boot=g.eds.every(x=>x.status==='Bootleg');
+  return g;
+ });
+}
+const itType=n=>/ - Single$/i.test(n)?'Single':/ - EP$/i.test(n)?'EP':'Album';
+function groupIT(rs){
+ const uv=variant(S.song),G=new Map();
+ for(const r of rs){
+  if(!r.collectionId)continue;
+  let g=G.get(r.collectionId);
+  if(!g){
+   const va=/various artists/i.test(r.collectionArtistName||'');
+   g=newGroup({src:'it',rank:G.size,id:r.collectionId,title:bare(r.collectionName||''),cat:va?'Tổng hợp':itType(r.collectionName||''),artist:r.collectionArtistName||r.artistName||'',qa:va?'':(r.collectionArtistName||r.artistName||''),va,date:r.releaseDate||'',cover:(r.artworkUrl100||'').replace('100x100bb','300x300bb'),total:r.trackCount||0,url:r.collectionViewUrl||''});
+   G.set(r.collectionId,g);
+  }
+  if(r.wrapperType==='track'){
+   let v=variant(r.trackName); if(v===uv)v='';
+   g.recs.set(r.trackId,{title:r.trackName,v});
+   const num='#'+r.trackNumber+(r.discCount>1?' (đĩa '+r.discNumber+')':'');
+   if(!v){g.orig=true;if(!g.numO){g.num=num;g.numO=1}}else{g.vars.add(v);if(!g.num)g.num=num}
+  }else g.orig=true;
+ }
+ return [...G.values()];
+}
+const byCat=(a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||(b.orig-a.orig)||((a.promo?1:0)-(b.promo?1:0))||(a.date||'9999').localeCompare(b.date||'9999');
+// có nghệ sĩ: xếp theo loại (Album → EP → Single…) rồi năm; không có: ưu tiên album phổ biến/liên quan nhất
+const sortGroups=gs=>gs.sort(S.artist?byCat:(a,b)=>(a.rank||0)-(b.rank||0)||byCat(a,b));
+
+/* ---------- câu tìm kiếm Soulseek ---------- */
+function clean(s){return (s||'').normalize('NFKC').replace(/[‐‑‒–—―]/g,'-').replace(/(\S)['’`´]\S*/g,'$1').replace(/[“”"'’‘`´()[\]{}<>:;,.!?¿¡/\\|&+*#~@=_^%$×、。・「」『』【】〈〉《》～〜]/g,' ').split(/\s+/).map(w=>w.replace(/^-+|-+$/g,'')).filter(Boolean).join(' ')}
+function bare(t){return (t||'').replace(/\s+-\s+(single|ep)$/i,'').replace(/\s*[(\[（【][^)\]）】]*(edition|deluxe|remaster|version|ver\.|盤|限定|bonus|expanded|anniversary|special)[^)\]）】]*[)\]）】]/gi,' ').trim()}
+function queries(g){
+ const A=g.va?'':g.qa,T=bare(g.title),out=[];
+ const add=(s,why)=>{s=clean(s);if(s&&!out.some(o=>o.q.toLowerCase()===s.toLowerCase()))out.push({q:s,why})};
+ add(A+' '+T,'Nghệ sĩ + album');
+ for(const a of [...g.alt].slice(0,3))add(A+' '+bare(a),'Tên khác của album');
+ if(g.la&&g.la!==A)add(g.la+' '+([T,...g.alt].map(bare).find(isLatin)||T),'Tên nghệ sĩ Latin');
+ add(T,'Chỉ tên album (khi tên nghệ sĩ bị lọc)');
+ add(A+' '+T+' flac','Ưu tiên FLAC');
+ return out;
+}
+
+/* ---------- hiển thị ---------- */
+function status(msg,err,spin){E.st.className=err?'err':'';E.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(msg)}
+const passes=g=>(!S.orig||S.mode!=='song'||g.orig)&&(S.art==='all'||g.qa===S.art);
+function renderBars(){
+ let ah='';
+ if(S.src==='mb'&&S.pick&&S.artists.length>1){
+  ah='<span class="lbl">Nghệ sĩ:</span>'+S.artists.slice(0,6).map(a=>`<button class="chip" data-arid="${esc(a.id)}" aria-pressed="${a.id===S.pick.id}">${esc(a.name)}${a.disambiguation||a.country?`<small>${esc(a.disambiguation||a.country)}</small>`:''}</button>`).join('');
+ }else if(!S.artist&&S.mode==='song'){
+  const c={};S.groups.filter(g=>!S.orig||g.orig).forEach(g=>{if(g.qa&&!g.va)c[g.qa]=(c[g.qa]||0)+1});
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if(top.length>1)ah='<span class="lbl">Nghệ sĩ:</span>'+[['all','Tất cả',0],...top.map(([n,k])=>[n,n,k])].map(([v,l,k])=>`<button class="chip" data-art="${esc(v)}" aria-pressed="${S.art===v}">${esc(l)}${k?`<small>${k}</small>`:''}</button>`).join('');
+ }
+ E.ab.innerHTML=ah;E.ab.hidden=!ah;
+ const base=S.groups.filter(passes),cnt={};
+ base.forEach(g=>cnt[g.cat]=(cnt[g.cat]||0)+1);
+ if(S.cat!=='all'&&!cnt[S.cat])S.cat='all';
+ let ch='';
+ if(S.groups.length)ch=`<button class="chip" data-cat="all" aria-pressed="${S.cat==='all'}">Tất cả<small>${base.length}</small></button>`+CATS.filter(c=>cnt[c]).map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.cat===c}">${c}<small>${cnt[c]}</small></button>`).join('');
+ if(S.mode==='song'&&S.groups.some(g=>g.vars.size))ch+=`<button class="chip" data-orig aria-pressed="${S.orig}">${S.orig?'✓ ':''}Chỉ bản gốc</button>`;
+ E.cb.innerHTML=ch;E.cb.hidden=!ch;
+}
+function moreHTML(qs){return qs.slice(1).map(o=>`<div class="q"><code><span class="why">${esc(o.why)}</span>${esc(o.q)}</code>${qBtns(o.q,1)}</div>`).join('')}
+function card(g,i){
+ const qs=queries(g),q=qs[0]?.q||'';
+ const cover=g.src==='mb'?`https://coverartarchive.org/release-group/${g.id}/front-250`:g.cover;
+ const tags=[`<span class="tag">${esc(g.cat)}</span>`];
+ if(g.boot)tags.push('<span class="tag w">Bootleg</span>');else if(g.promo)tags.push('<span class="tag w">Promo</span>');
+ if(!g.orig&&g.vars.size)tags.push(`<span class="tag w">${esc([...g.vars].join(', '))}</span>`);
+ const ns=norm(S.song),seen=new Set();
+ const matched=[...g.recs.values()].filter(r=>norm(r.title)!==ns&&!(r.v&&g.orig&&S.orig)).map(r=>r.title+(r.v?` (${r.v})`:'')).filter(t=>!seen.has(t)&&seen.add(t)).slice(0,3);
+ const hit=S.mode==='song'?[g.num?'Bài '+g.num+(g.total?` / ${g.total} bài`:''):'',g.eds&&g.eds.length>1?g.eds.length+' phiên bản':''].filter(Boolean).join(' · '):(g.total?g.total+' bài':'');
+ return `<article class="card" data-i="${i}">
+<div class="top"><div class="cov">${cover?`<img loading="lazy" alt="" src="${esc(cover)}">`:''}</div>
+<div class="info"><h3>${esc(g.title)}</h3><p class="meta">${tags.join('')}${esc(g.artist)}${g.date?' · '+esc(year(g.date)):''}</p>${hit?`<p class="hit">${esc(hit)}</p>`:''}${matched.length?`<p class="as">Khớp: ${esc(matched.join(' · '))}</p>`:''}</div></div>
+<div class="q"><code>${esc(q)}</code>${qBtns(q)}</div>
+<div class="acts"><button type="button" class="lk" data-open aria-expanded="false">Xem tracklist</button><button type="button" class="lk" data-more aria-expanded="false"${qs.length>1?'':' hidden'}>Query khác (${qs.length-1})</button></div>
+<div class="more" hidden>${moreHTML(qs)}</div>
+<div class="tl" hidden></div></article>`;
+}
+function renderList(){
+ const v=S.view=S.groups.filter(g=>passes(g)&&(S.cat==='all'||g.cat===S.cat));
+ if(!S.groups.length){
+  status('');
+  const alt=S.src==='mb'?'Apple Music':'MusicBrainz';
+  E.list.innerHTML=`<div class="empty"><p><b>Không tìm thấy ${S.mode==='song'?'album nào có “'+esc(S.song)+'”':'nghệ sĩ “'+esc(S.artist)+'”'}.</b></p><p>${S.src==='mb'?'Nhạc Nhật/Hàn: thử tên gốc (vd アイドル thay vì Idol), hoặc bỏ bớt từ trong tên bài.':'Thử đổi kho quốc gia (US/Nhật/Việt Nam) hoặc bỏ bớt từ trong tên bài.'}</p><button type="button" class="cp" data-switch>Thử với ${alt}</button></div>`;
+  return;
+ }
+ const hid=S.groups.filter(g=>!g.orig).length;
+ status([v.length+' kết quả',S.pick&&S.src==='mb'?'nghệ sĩ: '+S.pick.name:'',S.mode==='song'&&S.orig&&hid?'ẩn '+hid+' album chỉ có bản live/instrumental/remix':'',S.count>100&&S.artist?S.count+' bản ghi khớp, đang dùng 100 bản sát nhất':'',S.mode==='song'&&!S.artist?'thêm tên nghệ sĩ để ra đúng bài hơn':'',S.note].filter(Boolean).join(' · '));
+ E.list.innerHTML=v.length?v.slice(0,S.lim).map(card).join('')+(v.length>S.lim?`<button type="button" class="moreres" data-moreres>Hiện thêm ${Math.min(40,v.length-S.lim)} kết quả</button>`:''):'<div class="empty"><p>Không có kết quả với bộ lọc này.</p></div>';
+}
+
+/* ---------- tracklist ---------- */
+const RC=new Map();
+function mbRelease(id){if(!RC.has(id))RC.set(id,mb(`release/${id}?inc=recordings+artist-credits`).catch(e=>{RC.delete(id);throw e}));return RC.get(id)}
+async function loadEds(g){
+ const d=await mb(`release?release-group=${g.id}&inc=media&limit=100`);
+ g.eds=[];
+ for(const r of d.releases||[]){
+  if(r.status==='Pseudo-Release'){if(r.title&&norm(r.title)!==norm(g.title))g.alt.add(r.title);continue}
+  const ms=r.media||[];
+  g.eds.push({id:r.id,status:r.status||'',date:r.date||'',country:r.country||'',format:[...new Set(ms.map(m=>m.format).filter(Boolean))].join(' + '),count:ms.reduce((s,m)=>s+(m['track-count']||0),0),dis:r.disambiguation||'',hits:[]});
+ }
+ g.eds.sort(edSort);g.edId=g.eds[0]?.id;
+}
+function rows(media){
+ return media.map(m=>(media.length>1?`<li class="dh">Đĩa ${esc(m.pos)}${m.format?' · '+esc(m.format):''}${m.title?' · '+esc(m.title):''}</li>`:'')+m.tracks.map(t=>`<li${t.hit?' class="on"':''}><span class="n">${esc(t.n)}</span><span class="t">${esc(t.title)}${t.artist?`<small>${esc(t.artist)}</small>`:''}</span><span class="d">${dur(t.len)}</span></li>`).join('')).join('');
+}
+async function loadTL(c,g){
+ const box=c.querySelector('.tl'),ns=norm(S.song);
+ box.innerHTML='<p class="load"><span class="spin"></span>Đang tải tracklist…</p>';
+ try{
+  let media,link,head;
+  if(g.src==='mb'){
+   if(!g.eds){await loadEds(g);refreshMore(c,g)}
+   if(!g.edId){box.innerHTML='<p class="load">Album này chưa có tracklist trên MusicBrainz.</p>';return}
+   const d=await mbRelease(g.edId);
+   media=(d.media||[]).map(m=>({pos:m.position,format:m.format,title:m.title,tracks:(m.tracks||[]).map(t=>{const ar=acName(t['artist-credit']);return{n:t.number,title:t.title,artist:ar&&norm(ar)!==norm(g.artist)?ar:'',len:t.length,hit:g.recs.has(t.recording?.id)||(ns.length>1&&norm(t.title).includes(ns))}})}));
+   link='https://musicbrainz.org/release/'+g.edId;
+   head=g.eds.length>1?`<label>Phiên bản <select data-ed>${g.eds.map(e=>`<option value="${esc(e.id)}"${e.id===g.edId?' selected':''}>${esc(edLabel(e))}</option>`).join('')}</select></label>`:`<span>${esc(g.eds[0]?edLabel(g.eds[0]):'')}</span>`;
+  }else{
+   const d=await it(`lookup?id=${g.id}&entity=song&country=${E.cc.value}`);
+   const tr=(d.results||[]).filter(x=>x.wrapperType==='track').sort((a,b)=>a.discNumber-b.discNumber||a.trackNumber-b.trackNumber);
+   const by=new Map();tr.forEach(t=>{if(!by.has(t.discNumber))by.set(t.discNumber,[]);by.get(t.discNumber).push(t)});
+   media=[...by].map(([n,ts])=>({pos:n,format:'',title:'',tracks:ts.map(t=>({n:t.trackNumber,title:t.trackName,artist:norm(t.artistName)!==norm(g.artist)?t.artistName:'',len:t.trackTimeMillis,hit:g.recs.has(t.trackId)||(ns.length>1&&norm(t.trackName).includes(ns))}))}));
+   link=g.url;head=`<span>${esc([year(g.date),tr.length?tr.length+' bài':''].filter(Boolean).join(' · '))}</span>`;
+   if(!tr.length){box.innerHTML='<p class="load">Apple Music không trả về tracklist cho album này (có thể không bán ở kho quốc gia đang chọn).</p>';return}
+  }
+  box.innerHTML=`<div class="tlh">${head}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${g.src==='mb'?'MusicBrainz':'Apple Music'} ↗</a>`:''}</div><ol class="trk">${rows(media)}</ol>`;
+  box.dataset.ok=1;
+ }catch(e){box.innerHTML=`<p class="load">${esc(e.message)} <button type="button" class="lk" data-retry>Thử lại</button></p>`}
+}
+function refreshMore(c,g){
+ const qs=queries(g),b=c.querySelector('[data-more]');
+ c.querySelector('.more').innerHTML=moreHTML(qs);
+ b.hidden=qs.length<2;b.textContent=`Query khác (${qs.length-1})`;
+}
+
+/* ---------- tìm kiếm ---------- */
+async function runMB(tok,arid){
+ if(arid)S.pick=S.artists.find(a=>a.id===arid)||S.pick;
+ else if(S.artist){
+  status('Đang tìm nghệ sĩ “'+S.artist+'”…',0,1);
+  const d=await mb('artist?query='+encodeURIComponent(lq(S.artist))+'&limit=6');
+  if(tok!==S.tok)return;
+  S.artists=(d.artists||[]).filter(a=>a.score>=40);S.pick=S.artists[0]||null;
+ }
+ if(S.mode==='artist'){
+  if(!S.pick){S.groups=[];return done()}
+  status('Đang tải danh sách album của '+S.pick.name+'…',0,1);
+  const out=[];let off=0,total=1;
+  while(off<total&&off<300){
+   const d=await mb(`release-group?artist=${S.pick.id}&type=album%7Cep%7Csingle&limit=100&offset=${off}`);
+   if(tok!==S.tok)return;
+   const rg=d['release-groups']||[];total=d['release-group-count']||0;
+   for(const x of rg)out.push(newGroup({src:'mb',id:x.id,title:x.title,cat:cat(x['primary-type'],x['secondary-types']),artist:S.pick.name,qa:S.pick.name,la:latinName(S.pick),date:x['first-release-date']||'',orig:true}));
+   if(!rg.length)break;off+=100;
+  }
+  S.groups=sortGroups(out);return done();
+ }
+ const id=S.pick?.id;
+ const q=s=>encodeURIComponent(id?`${s} AND arid:${id}`:S.artist?`${s} AND artist:(${words(S.artist)})`:s);
+ status('Đang tìm album chứa “'+S.song+'”…',0,1);
+ let d=await mb(`recording?query=${q('recording:'+ph(S.song))}&limit=100`);
+ if(tok!==S.tok)return;
+ if(!(d.recordings||[]).length){d=await mb(`recording?query=${q('recording:('+words(S.song)+')')}&limit=100`);if(tok!==S.tok)return}
+ S.count=d.count||0;S.groups=sortGroups(groupMB(d.recordings||[]));done();
+}
+async function runIT(tok){
+ const cc=E.cc.value,na=norm(S.artist);
+ const am=r=>{if(!na)return true;const a=norm(r.artistName),b=norm(r.collectionArtistName);return a.includes(na)||na.includes(a)||(b&&b.includes(na))};
+ if(S.mode==='artist'){
+  status('Đang tải danh sách album của '+S.artist+'…',0,1);
+  const d=await it(`search?term=${encodeURIComponent(S.artist)}&entity=album&attribute=artistTerm&limit=200&country=${cc}`);
+  if(tok!==S.tok)return;
+  let rs=(d.results||[]).filter(am);if(!rs.length)rs=d.results||[];
+  S.groups=sortGroups(groupIT(rs));return done();
+ }
+ status('Đang tìm album chứa “'+S.song+'”…',0,1);
+ const d=await it(`search?term=${encodeURIComponent([S.song,S.artist].filter(Boolean).join(' '))}&entity=song&limit=200&country=${cc}`);
+ if(tok!==S.tok)return;
+ const ns=norm(S.song),rs=(d.results||[]).filter(r=>r.wrapperType==='track');
+ const sm=r=>{const t=norm(r.trackName);return t.includes(ns)||(t.length>2&&ns.includes(t))};
+ let f=rs.filter(r=>sm(r)&&am(r));
+ if(!f.length&&rs.length){f=rs.filter(am);if(!f.length)f=rs;S.note='không có bài trùng tên, đang hiện kết quả gần đúng'}
+ S.groups=sortGroups(groupIT(f));done();
+}
+function done(){renderBars();renderList()}
+async function search(arid){
+ const song=E.song.value.trim(),artist=E.artist.value.trim();
+ if(!song&&!artist){status('Nhập tên bài hát hoặc nghệ sĩ.',1);E.song.focus();return}
+ const tok=++S.tok;
+ Object.assign(S,{song,artist,mode:song?'song':'artist',cat:'all',art:'all',lim:40,groups:[],view:[],count:0,note:''});
+ if(!arid){S.artists=[];S.pick=null}
+ E.intro.hidden=true;E.list.innerHTML='';E.ab.hidden=E.cb.hidden=true;
+ saveHist(song,artist);
+ try{if(S.src==='mb')await runMB(tok,arid);else await runIT(tok)}
+ catch(e){if(tok===S.tok)status(e.message,1)}
+}
+
+/* ---------- lịch sử, copy ---------- */
+const HK='albumfinder-hist';
+function getHist(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
+function saveHist(s,a){try{const h=getHist().filter(x=>!(x.s===s&&x.a===a));h.unshift({s,a});localStorage.setItem(HK,JSON.stringify(h.slice(0,8)))}catch(e){}}
+function renderHist(){const h=getHist();E.hist.innerHTML=h.length?`<h2>Tìm gần đây</h2><div class="bar wrapb" style="margin-bottom:18px">${h.map((x,i)=>`<button type="button" class="chip" data-h="${i}">${esc([x.s,x.a].filter(Boolean).join(' — '))}</button>`).join('')}</div>`:''}
+let tt;function toast(m){E.toast.textContent=m;E.toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>E.toast.classList.remove('on'),1800)}
+async function copy(t){
+ let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(!ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
+ toast(ok?'Đã copy: '+t:'Không copy được, hãy chọn chữ và copy tay');
+}
+function setSrc(s){S.src=s;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.src===s));E.cc.hidden=s!=='it';try{localStorage.setItem('albumfinder-src',s)}catch(e){}}
+
+/* ---------- Android: gửi sang Seeker, nhận chia sẻ ---------- */
+async function toSeeker(t){
+ try{navigator.clipboard?.writeText(t).catch(()=>{})}catch(e){} // copy sẵn để dán nếu cần
+ try{await navigator.share({text:t})}catch(e){if(e&&e.name!=='AbortError')copy(t)}
+}
+async function getJSON(url,ms){
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||8000);
+ try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}
+}
+const tidy=s=>(s||'').replace(/\s+/g,' ').replace(/^["'“”「『\s]+|["'“”」』\s]+$/g,'').trim();
+function ytParse(title,author){
+ const topic=/\s-\s*Topic$/i.test(author||'');
+ const a=tidy((author||'').replace(/\s-\s*Topic$/i,'').replace(/\b(official|vevo|channel|music)\b|公式|チャンネル/gi,' '));
+ let t=(title||'').replace(/【[^】]*】|\[[^\]]*\]/g,' ')
+  .replace(/[(（][^)）]*(official|music ?video|\bmv\b|\bpv\b|lyric|audio|visuali[sz]er|\bhd\b|\b4k\b|live|performance|video)[^)）]*[)）]/gi,' ')
+  .replace(/\b(official (music )?video|music video|official audio|lyric video|lyrics|full ver\.?|mv|pv)\b/gi,' ');
+ t=t.replace(/\s+/g,' ').replace(/(\s*[-–—|\/])+\s*$/,'').trim();let m;
+ if(topic)return{song:t,artist:a};
+ if(m=t.match(/^(.*?)\s*[「『](.+?)[」』]/))return{song:tidy(m[2]),artist:tidy(m[1])||a};
+ if(m=t.match(/^(.+?)\s+[-–—|]\s+(.+)$/))return{artist:tidy(m[1]),song:tidy(m[2].split(/\s+\/\s+/)[0])};
+ if(m=t.match(/^(.+?)\s+\/\s+(.+)$/))return{song:tidy(m[1]),artist:tidy(m[2])};
+ return{song:t,artist:a};
+}
+async function parseShared(title,text,url){
+ const all=[title,text,url].filter(Boolean).join(' ');
+ const link=(url||all.match(/https?:\/\/\S+/)?.[0]||'').replace(/[)\].,]+$/,'');
+ const plain=s=>tidy((s||'').replace(/https?:\/\/\S+/g,''));
+ let m;
+ if(m=all.match(/discover (.+?) by (.+?)\.?\s+https?:/i))return{song:m[1],artist:m[2],from:'Shazam'};
+ if(m=all.match(/I found (.+?) by (.+?) with SoundHound/i))return{song:m[1],artist:m[2],from:'SoundHound'};
+ if(m=all.match(/lyrics for "(.+?)" by (.+?) on Musixmatch/i))return{song:m[1],artist:m[2],from:'Musixmatch'};
+ if(/(youtube\.com|youtu\.be)\//i.test(link)){
+  try{const d=await getJSON('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(link));return{...ytParse(d.title,d.author_name),from:/music\.youtube/i.test(link)?'YouTube Music':'YouTube'}}
+  catch(e){const q=(title||'').match(/"(.+)"/);if(q)return{...ytParse(q[1],''),from:'YouTube'}}
+ }
+ const sp=/open\.spotify\.com\/(?:intl-[\w-]+\/)?track\//i.test(link);
+ const t=plain(title)||plain(text);
+ if(m=t.match(/^(.+?) - song(?: and lyrics)? by (.+?)(?: \| Spotify)?$/i))return{song:m[1],artist:m[2],from:'Spotify'};
+ if(sp){try{const d=await getJSON('https://open.spotify.com/oembed?url='+encodeURIComponent(link.split('?')[0]));if(d.title)return{song:d.title,artist:'',from:'Spotify'}}catch(e){}}
+ if(m=t.match(/^(.+?)\s+by\s+(.+)$/i))return{song:m[1],artist:m[2]};
+ if(t)return{song:t,artist:''};
+ return null;
+}
+async function handleShared(title,text,url){
+ const tok=++S.tok;
+ E.intro.hidden=true;E.list.innerHTML='';E.ab.hidden=E.cb.hidden=true;E.shared.hidden=true;
+ status('Đang đọc nội dung được chia sẻ…',0,1);
+ let r=null;try{r=await parseShared(title||'',text||'',url||'')}catch(e){}
+ if(tok!==S.tok)return;
+ if(!r||!(r.song||r.artist)){status('Không đọc được tên bài từ nội dung này. Gõ tên bài vào ô ở trên nhé.',1);return}
+ let guessed=false;
+ if(r.song&&!r.artist&&r.from==='Spotify'){ // Spotify không cho biết nghệ sĩ: đoán theo kết quả phổ biến nhất trên Apple Music
+  status('Đang đoán nghệ sĩ của “'+r.song+'”…',0,1);
+  try{const d=await getJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(r.song)}&entity=song&limit=10&country=${E.cc.value}`);const hit=(d.results||[]).find(x=>norm(x.trackName)===norm(r.song));if(hit){r.artist=hit.artistName;guessed=true}}catch(e){}
+  if(tok!==S.tok)return;
+ }
+ E.song.value=tidy(r.song);E.artist.value=tidy(r.artist);
+ E.shared.innerHTML=`Nhận từ ${esc(r.from||'chia sẻ')}: <b>${esc(E.song.value)}</b>${E.artist.value?' — '+esc(E.artist.value)+(guessed?' (đoán theo Apple Music)':''):''}. ${E.artist.value?'':'Không có tên nghệ sĩ, điền thêm nếu kết quả bị lẫn. '}Sai thì sửa ô ở trên rồi bấm Tìm.`;
+ E.shared.hidden=false;
+ search();
+}
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;E.install.hidden=false});
+addEventListener('appinstalled',()=>{E.install.hidden=true;toast('Đã cài Album Finder')});
+E.install.addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;E.install.hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- sự kiện ---------- */
+E.f.addEventListener('submit',e=>{
+ e.preventDefault();document.activeElement?.blur?.();E.shared.hidden=true;
+ const s=E.song.value.trim();
+ if(/https?:\/\/\S/i.test(s))handleShared('',s,'');else search();
+});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{if(S.src===b.dataset.src)return;setSrc(b.dataset.src);if(S.song||S.artist)search()}));
+E.cc.addEventListener('change',()=>{try{localStorage.setItem('albumfinder-cc',E.cc.value)}catch(e){}if(S.src==='it'&&(S.song||S.artist))search()});
+E.hist.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const x=getHist()[+b.dataset.h];if(!x)return;E.song.value=x.s;E.artist.value=x.a;search()});
+E.ab.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.arid){if(b.dataset.arid!==S.pick?.id)search(b.dataset.arid)}else if(b.dataset.art){S.art=b.dataset.art;S.lim=40;done()}});
+E.cb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cat)S.cat=b.dataset.cat;else if(b.hasAttribute('data-orig'))S.orig=!S.orig;S.lim=40;done()});
+E.list.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.copy!=null)return copy(b.dataset.copy);
+ if(b.dataset.share!=null)return toSeeker(b.dataset.share);
+ if(b.hasAttribute('data-moreres')){S.lim+=40;renderList();return}
+ if(b.hasAttribute('data-switch')){setSrc(S.src==='mb'?'it':'mb');search();return}
+ const c=b.closest('.card');if(!c)return;const g=S.view[+c.dataset.i];
+ if(b.hasAttribute('data-more')){const m=c.querySelector('.more');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)}
+ else if(b.hasAttribute('data-open')){const box=c.querySelector('.tl'),open=box.hidden;box.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Ẩn tracklist':'Xem tracklist';if(open&&!box.dataset.ok)loadTL(c,g)}
+ else if(b.hasAttribute('data-retry'))loadTL(c,g);
+});
+E.list.addEventListener('change',e=>{const s=e.target.closest('select[data-ed]');if(!s)return;const c=s.closest('.card'),g=S.view[+c.dataset.i];g.edId=s.value;loadTL(c,g)});
+E.list.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+
+try{const s=localStorage.getItem('albumfinder-src');if(s)setSrc(s);const c=localStorage.getItem('albumfinder-cc');if(c)E.cc.value=c}catch(e){}
+renderHist();
+// mở từ menu Chia sẻ của Android: ./?title=…&text=…&url=…
+const P=new URLSearchParams(location.search);
+if(['title','text','url'].some(k=>P.get(k))){
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ handleShared(P.get('title'),P.get('text'),P.get('url'));
+}
+}
+</script>
+</body>
+</html>
