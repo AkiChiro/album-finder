@@ -8,19 +8,21 @@ Có hai bản dùng chung một giao diện (`index.html`):
 | --- | --- | --- |
 | Tìm album theo tên bài / nghệ sĩ, xem tracklist | ✓ | ✓ |
 | Chia sẻ từ YouTube Music / Spotify / Shazam sang | ✓ | ✓ |
-| Tab **Lịch sử nghe**: lấy bài nghe nhiều + bài thả tim từ Last.fm → danh sách album cần tải | ✓ | ✓ |
+| Tab **Lịch sử nghe**: lấy bài nghe nhiều + bài thả tim từ ListenBrainz (hoặc Last.fm Pro) → danh sách album cần tải | ✓ | ✓ |
 | Bấm Seeker để mở sẵn ô tìm | qua menu Chia sẻ | mở thẳng |
 | **Tự tải**: tự mở Seeker, bấm tìm, chọn thư mục, bấm Download Folder | | ✓ |
 
 PWA: <https://akichiro.github.io/album-finder/>
 
-## Chuẩn bị lịch sử nghe (Last.fm)
+## Chuẩn bị lịch sử nghe (ListenBrainz, miễn phí)
 
-1. Tạo tài khoản [Last.fm](https://www.last.fm).
-2. **Spotify:** Last.fm → Settings → Applications → Spotify Scrobbling → Connect.
-3. **YouTube Music:** cài app [Pano Scrobbler](https://play.google.com/store/apps/details?id=com.arn.scrobble), đăng nhập Last.fm, cấp quyền đọc thông báo, bật cho YouTube Music.
-4. Tạo API key miễn phí tại <https://www.last.fm/api/account/create> (tên app tuỳ ý, bỏ trống callback).
-5. Trong Album Finder → tab **Lịch sử nghe**: nhập tên người dùng + API key, chọn "nghe ít nhất N lần trong khoảng …", tick "bài đã thả tim", bấm **Quét lịch sử**.
+1. Tạo tài khoản [ListenBrainz](https://listenbrainz.org) (đăng nhập bằng tài khoản MusicBrainz, miễn phí).
+2. Cài app [Pano Scrobbler](https://play.google.com/store/apps/details?id=com.arn.scrobble), thêm tài khoản ListenBrainz (dán *User token* lấy ở listenbrainz.org → Settings), cấp quyền đọc thông báo, bật cho YouTube Music và Spotify.
+3. Trong Album Finder → tab **Lịch sử nghe** → chọn **ListenBrainz**, nhập tên người dùng (không cần API key), chọn "nghe ít nhất N lần trong khoảng …", tick "bài đã thả tim", bấm **Quét lịch sử**.
+
+7/30/90 ngày được đếm trực tiếp từ lịch sử nghe (cập nhật tức thì); 6/12 tháng và toàn bộ dùng thống kê ListenBrainz tính mỗi ngày.
+
+**Last.fm** vẫn dùng được nếu bạn có tài khoản **Pro**: từ 1/12/2026 Last.fm chỉ cho tài khoản Pro tạo và dùng API key.
 
 App tìm album gốc của từng bài qua MusicBrainz (ưu tiên Album → EP → Single, bỏ bản live/remix/bootleg), gộp các bài cùng album, và nhớ album nào đã tải.
 
@@ -64,9 +66,9 @@ keyPassword=…
 
 | Đường dẫn | Vai trò |
 | --- | --- |
-| `index.html` | Toàn bộ giao diện và logic web (tìm album, Last.fm, điều khiển tự tải) |
+| `index.html` | Toàn bộ giao diện và logic web (tìm album, lịch sử ListenBrainz/Last.fm, điều khiển tự tải) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA: cài lên màn hình chính, nhận chia sẻ, mở offline |
 | `android/` | App Kotlin: WebView chạy `index.html` + cầu nối `window.Autopilot` + `AutopilotService` (Trợ năng) |
 | `android/app/src/main/java/.../Scorer.kt` | Chấm điểm thư mục kết quả Soulseek (có unit test) |
 
-Không có backend. Dữ liệu lấy trực tiếp từ MusicBrainz, Apple Music Search API và Last.fm API; cài đặt và danh sách đã tải lưu trong bộ nhớ trình duyệt/app trên máy.
+Không có backend. Dữ liệu lấy trực tiếp từ MusicBrainz, Apple Music Search API, ListenBrainz và Last.fm API; cài đặt và danh sách đã tải lưu trong bộ nhớ trình duyệt/app trên máy.

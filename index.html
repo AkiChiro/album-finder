@@ -169,6 +169,9 @@ ol.trk{list-style:none;margin:0;padding:0}
 .lf{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .lf a{color:var(--acc);font-weight:600}
 .lf input,.lf select,.opt select{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+.hseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:12px}
+.hseg button{height:42px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:600;color:var(--mute)}
+.hseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .ck input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .btn{height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;font-size:16px}
@@ -199,12 +202,13 @@ details.log summary{cursor:pointer;min-height:40px;display:flex;align-items:cent
 <section id="lfmView" hidden>
  <div class="card" id="lfmSet">
   <h2>Album cần tải từ lịch sử nghe</h2>
-  <p class="why">Spotify (kết nối sẵn với Last.fm) và YouTube Music (qua app Pano Scrobbler) ghi lịch sử về Last.fm. App đọc bài bạn nghe nhiều và bài đã thả tim, rồi tìm album gốc chứa chúng.</p>
+  <p class="why" id="lfHelp"></p>
+  <div class="hseg" role="group" aria-label="Nguồn lịch sử nghe"><button type="button" data-hs="lb" aria-pressed="true">ListenBrainz · miễn phí</button><button type="button" data-hs="lf" aria-pressed="false">Last.fm · cần Pro</button></div>
   <div class="lgrid">
-   <label class="lf">Tên người dùng Last.fm<input id="lfUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="vd: akichiro"></label>
-   <label class="lf"><span>API key · <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">tạo miễn phí</a></span><input id="lfKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 ký tự"></label>
+   <label class="lf"><span id="lfUserLbl">Tên người dùng ListenBrainz</span><input id="lfUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="vd: akichiro"></label>
+   <label class="lf" id="lfKeyWrap"><span>API key Last.fm (tài khoản Pro) · <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">tạo key</a></span><input id="lfKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 ký tự"></label>
    <label class="lf">Lấy bài nghe ít nhất<select id="lfMin"><option value="2">2 lần</option><option value="3" selected>3 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="0">Không lấy theo số lần</option></select></label>
-   <label class="lf">Trong khoảng<select id="lfPeriod"><option value="7day">7 ngày qua</option><option value="1month" selected>1 tháng qua</option><option value="3month">3 tháng qua</option><option value="6month">6 tháng qua</option><option value="12month">12 tháng qua</option><option value="overall">Từ trước tới nay</option></select></label>
+   <label class="lf">Trong khoảng<select id="lfPeriod"><option value="7day">7 ngày qua</option><option value="1month" selected>30 ngày qua</option><option value="3month">3 tháng qua</option><option value="6month">6 tháng qua</option><option value="12month">12 tháng qua</option><option value="overall">Từ trước tới nay</option></select></label>
   </div>
   <label class="ck"><input type="checkbox" id="lfLoved" checked> Thêm các bài đã thả tim (Loved)</label>
   <label class="ck"><input type="checkbox" id="lfAuto"> Tự quét khi mở app (tối đa 1 lần mỗi 12 giờ)</label>
@@ -301,7 +305,7 @@ function groupMB(recs,song=S.song,pick=S.pick){
    if(!g){
     const ma=ac?.[0]?.artist,rich=(r['artist-credit']||[]).find(c=>c.artist?.id===ma?.id)?.artist;
     const va=/various artists/i.test(acName(ac));
-    g=newGroup({src:'mb',id:rg.id,title:rg.title||rel.title,cat:va?'Tổng hợp':cat(rg['primary-type'],rg['secondary-types']),artist:acName(ac),qa:ma?.name||'',va,la:latinName(pick&&pick.id===ma?.id?pick:(rich||ma)),eds:[]});
+    g=newGroup({src:'mb',id:rg.id,title:rg.title||rel.title,cat:va?'Tổng hợp':cat(rg['primary-type'],rg['secondary-types']),artist:acName(ac),qa:ma?.name||'',va,la:latinName(pick&&pick.id===ma?.id&&(pick.aliases||pick['sort-name'])?pick:(rich||ma)),eds:[]});
     G.set(rg.id,g);
    }
    g.recs.set(r.id,{title:r.title,v});
@@ -633,13 +637,13 @@ E.list.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove(
 /* ---------- Lịch sử nghe (Last.fm) → album cần tải ---------- */
 const LK={set:'albumfinder-lfm',done:'albumfinder-done',res:'albumfinder-res',alb:'albumfinder-albums',last:'albumfinder-lastscan',items:'albumfinder-queue',tab:'albumfinder-tab'};
 const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const L={items:ls.get(LK.items,[]),unres:[],filter:'todo',tok:0,stop:false,sel:new Set(),poll:null,running:false};
-const F={user:$('#lfUser'),key:$('#lfKey'),min:$('#lfMin'),period:$('#lfPeriod'),loved:$('#lfLoved'),auto:$('#lfAuto'),scan:$('#lfScan'),cancel:$('#lfCancel'),st:$('#lfStatus'),bar:$('#lfBar'),list:$('#lfList'),unres:$('#lfUnres'),box:$('#auto'),svc:$('#autoSvc'),flac:$('#apFlac'),wait:$('#apWait'),dry:$('#apDry'),start:$('#apStart'),stop:$('#apStop'),prog:$('#autoProg'),meter:$('#autoMeter'),log:$('#autoLog'),copyLog:$('#apCopyLog')};
-const PERIOD_TXT={'7day':'7 ngày qua','1month':'1 tháng qua','3month':'3 tháng qua','6month':'6 tháng qua','12month':'12 tháng qua','overall':'toàn bộ lịch sử'};
+const L={hs:'lb',items:ls.get(LK.items,[]),unres:[],filter:'todo',tok:0,stop:false,sel:new Set(),poll:null,running:false};
+const F={user:$('#lfUser'),key:$('#lfKey'),keyWrap:$('#lfKeyWrap'),userLbl:$('#lfUserLbl'),help:$('#lfHelp'),min:$('#lfMin'),period:$('#lfPeriod'),loved:$('#lfLoved'),auto:$('#lfAuto'),scan:$('#lfScan'),cancel:$('#lfCancel'),st:$('#lfStatus'),bar:$('#lfBar'),list:$('#lfList'),unres:$('#lfUnres'),box:$('#auto'),svc:$('#autoSvc'),flac:$('#apFlac'),wait:$('#apWait'),dry:$('#apDry'),start:$('#apStart'),stop:$('#apStop'),prog:$('#autoProg'),meter:$('#autoMeter'),log:$('#autoLog'),copyLog:$('#apCopyLog')};
+const PERIOD_TXT={'7day':'7 ngày qua','1month':'30 ngày qua','3month':'3 tháng qua','6month':'6 tháng qua','12month':'12 tháng qua','overall':'toàn bộ lịch sử'};
 const LFERR={6:'Không tìm thấy người dùng Last.fm này.',10:'API key không hợp lệ, kiểm tra lại 32 ký tự.',17:'Hồ sơ Last.fm này đang để riêng tư.',26:'API key đã bị khoá.',29:'Last.fm đang giới hạn tốc độ, thử lại sau ít phút.'};
 function lfStatus(m,err,spin){F.st.className=err?'err':'';F.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(m)}
-function loadSet(){const v=ls.get(LK.set,{});F.user.value=v.user||'';F.key.value=v.key||'';if(v.min!=null)F.min.value=v.min;if(v.period)F.period.value=v.period;F.loved.checked=v.loved!==false;F.auto.checked=!!v.auto;if(v.flac!=null)F.flac.checked=v.flac;if(v.wait)F.wait.value=v.wait}
-function saveSet(){ls.set(LK.set,{user:F.user.value.trim(),key:F.key.value.trim(),min:F.min.value,period:F.period.value,loved:F.loved.checked,auto:F.auto.checked,flac:F.flac.checked,wait:F.wait.value})}
+function loadSet(){const v=ls.get(LK.set,{});setHs(v.hs||'lb');F.user.value=v.user||'';F.key.value=v.key||'';if(v.min!=null)F.min.value=v.min;if(v.period)F.period.value=v.period;F.loved.checked=v.loved!==false;F.auto.checked=!!v.auto;if(v.flac!=null)F.flac.checked=v.flac;if(v.wait)F.wait.value=v.wait}
+function saveSet(){ls.set(LK.set,{hs:L.hs,user:F.user.value.trim(),key:F.key.value.trim(),min:F.min.value,period:F.period.value,loved:F.loved.checked,auto:F.auto.checked,flac:F.flac.checked,wait:F.wait.value})}
 async function lfm(params){
  const u='https://ws.audioscrobbler.com/2.0/?'+new URLSearchParams({...params,api_key:F.key.value.trim(),format:'json'});
  let r,d={};
@@ -665,8 +669,9 @@ async function pickArtist(name){
  }
  artistMemo.set(k,a);return a;
 }
-async function resolveTrack(song,artist){
- const pick=await pickArtist(artist),t=cleanTitle(song);
+async function resolveTrack(song,artist,amb){
+ // amb: MBID nghệ sĩ có sẵn từ ListenBrainz → khỏi phải đoán nghệ sĩ
+ const pick=amb?{id:amb,name:mainArtist(artist)}:await pickArtist(artist),t=cleanTitle(song);
  const q=s=>encodeURIComponent(pick?`${s} AND arid:${pick.id}`:`${s} AND artist:(${words(mainArtist(artist))})`);
  let d=await mb(`recording?query=${q('recording:'+ph(t))}&limit=100`);
  if(!(d.recordings||[]).length)d=await mb(`recording?query=${q('recording:('+words(t)+')')}&limit=100`);
@@ -676,29 +681,96 @@ async function resolveTrack(song,artist){
  return{id:g.id,title:g.title,artist:g.artist,date:g.date,cat:g.cat,total:counts.length?Math.min(...counts):g.total,alt:[...g.alt].slice(0,4),queries:queries(g)};
 }
 const weight=i=>i.why.reduce((s,w)=>s+w.p+(w.l?5:0),0);
+/* ListenBrainz: dữ liệu công khai, chỉ cần tên người dùng, không cần key */
+async function lb(path){
+ let why='đang giới hạn tốc độ';
+ for(let i=0;i<5;i++){
+  let r;
+  try{r=await fetch('https://api.listenbrainz.org/1/'+path)}catch(e){throw new Error('Không kết nối được ListenBrainz. Kiểm tra mạng rồi thử lại.')}
+  if(r.status===429||r.status>=500){await sleep(3000*(i+1));continue}
+  if(r.status===204)return null; // thống kê chưa được tính
+  if(r.status===404)throw new Error('Không tìm thấy người dùng ListenBrainz này.');
+  if(!r.ok)throw new Error('ListenBrainz báo lỗi '+r.status+'.');
+  // đôi khi ListenBrainz trả trang "Verifying your browser" thay vì JSON: chờ rồi thử lại
+  if(!/json/i.test(r.headers.get('content-type')||'')){why='đang bật kiểm tra chống bot';await sleep(3000*(i+1));continue}
+  try{return await r.json()}catch(e){await sleep(2000);continue}
+ }
+ throw new Error(`ListenBrainz ${why}, thử lại sau ít phút (album đã tìm được vẫn được giữ).`);
+}
+const amOf=m=>(m?.mbid_mapping?.artist_mbids||m?.additional_info?.artist_mbids||[])[0]||'';
+const LB_DAYS={'7day':7,'1month':30,'3month':90},LB_RANGE={'6month':'half_yearly','12month':'year','overall':'all_time'};
+const HS_HELP={
+ lb:'Cài app Pano Scrobbler và đăng nhập ListenBrainz: mọi bài bạn nghe trên điện thoại (YouTube Music, Spotify…) được ghi lại. App đọc bài bạn nghe nhiều và bài đã thả tim, rồi tìm album gốc chứa chúng. Chỉ cần tên người dùng, không cần API key.',
+ lf:'Từ 1/12/2026 Last.fm chỉ cho tài khoản Pro tạo và dùng API key. Nếu bạn có Pro, nhập tên người dùng và API key; không thì dùng ListenBrainz.'};
+function setHs(h){
+ L.hs=h==='lf'?'lf':'lb';
+ document.querySelectorAll('.hseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hs===L.hs));
+ F.keyWrap.hidden=L.hs!=='lf';F.userLbl.textContent='Tên người dùng '+(L.hs==='lb'?'ListenBrainz':'Last.fm');F.help.textContent=HS_HELP[L.hs];
+}
 async function scan(){
  saveSet();
- const user=F.user.value.trim(),key=F.key.value.trim(),min=+F.min.value,period=F.period.value,loved=F.loved.checked;
- if(!user||!key){lfStatus('Nhập tên người dùng Last.fm và API key trước nhé.',1);(user?F.key:F.user).focus();return}
+ const src=L.hs,user=F.user.value.trim(),key=F.key.value.trim(),min=+F.min.value,period=F.period.value,loved=F.loved.checked;
+ if(!user){lfStatus('Nhập tên người dùng '+(src==='lb'?'ListenBrainz':'Last.fm')+' trước nhé.',1);F.user.focus();return}
+ if(src==='lf'&&!key){lfStatus('Last.fm cần API key, mà chỉ tài khoản Pro mới tạo được. Không có Pro thì chọn ListenBrainz.',1);F.key.focus();return}
  if(!min&&!loved){lfStatus('Chọn ít nhất một nguồn: số lần nghe hoặc bài đã thả tim.',1);return}
  const tok=++L.tok;L.stop=false;F.scan.disabled=true;F.cancel.hidden=false;
  try{
   const C=new Map();
-  const add=(name,artist,plays,lv)=>{if(!name||!artist)return;const k=ckey(artist,name),c=C.get(k)||{song:name,artist,plays:0,loved:false};c.plays=Math.max(c.plays,plays||0);c.loved=c.loved||lv;C.set(k,c)};
-  if(min){
-   lfStatus('Đang đọc các bài nghe nhiều trong '+PERIOD_TXT[period]+'…',0,1);
-   for(let page=1;page<=3;page++){
-    const d=await lfm({method:'user.gettoptracks',user,period,limit:200,page});if(tok!==L.tok)return;
-    let low=false;for(const t of arr(d.toptracks?.track)){const p=+t.playcount||0;if(p<min){low=true;break}add(t.name,t.artist?.name||t.artist?.['#text'],p,false)}
-    if(low||page>=+(d.toptracks?.['@attr']?.totalPages||1))break;
+  const add=(name,artist,plays,lv,amb)=>{if(!name||!artist)return;const k=ckey(artist,name),c=C.get(k)||{song:name,artist,plays:0,loved:false,amb:''};c.plays=Math.max(c.plays,plays||0);c.loved=c.loved||lv;c.amb=c.amb||amb||'';C.set(k,c)};
+  if(src==='lb'){
+   const u=encodeURIComponent(user);
+   if(min&&LB_DAYS[period]){
+    // khoảng ngắn: tự đếm từ lịch sử nghe (cập nhật tức thì)
+    const since=Math.floor(Date.now()/1000)-LB_DAYS[period]*86400,cnt=new Map();let maxTs=0,total=0;
+    for(let page=0;page<10;page++){
+     lfStatus(`Đang đọc lịch sử ${PERIOD_TXT[period]} từ ListenBrainz… (${total} lượt nghe)`,0,1);
+     const d=await lb(`user/${u}/listens?count=1000${maxTs?'&max_ts='+maxTs:''}`);if(tok!==L.tok)return;
+     const xs=d?.payload?.listens||[];if(!xs.length)break;
+     let old=false;
+     for(const x of xs){
+      if(x.listened_at<=since){old=true;break}
+      const m=x.track_metadata||{};if(!m.track_name||!m.artist_name)continue;
+      total++;const k=ckey(m.artist_name,m.track_name),c=cnt.get(k)||{s:m.track_name,a:m.artist_name,n:0,amb:amOf(m)};c.n++;cnt.set(k,c);
+     }
+     maxTs=xs[xs.length-1].listened_at;if(old)break;
+    }
+    for(const c of cnt.values())if(c.n>=min)add(c.s,c.a,c.n,false,c.amb);
+   }else if(min){
+    // khoảng dài: thống kê ListenBrainz tính sẵn mỗi ngày
+    lfStatus('Đang đọc thống kê '+PERIOD_TXT[period]+' từ ListenBrainz…',0,1);
+    for(let off=0;off<600;off+=200){
+     const d=await lb(`stats/user/${u}/recordings?range=${LB_RANGE[period]}&count=200&offset=${off}`);if(tok!==L.tok)return;
+     if(!d){if(!off)throw new Error('ListenBrainz chưa tính xong thống kê cho khoảng này (cập nhật mỗi ngày). Tạm chọn 7, 30 hoặc 90 ngày qua.');break}
+     const rs=d.payload?.recordings||[];let low=false;
+     for(const r of rs){if((r.listen_count||0)<min){low=true;break}add(r.track_name,r.artist_name,r.listen_count,false,(r.artist_mbids||[])[0])}
+     if(low||rs.length<200)break;
+    }
    }
-  }
-  if(loved){
-   lfStatus('Đang đọc các bài đã thả tim…',0,1);
-   for(let page=1;page<=5;page++){
-    const d=await lfm({method:'user.getlovedtracks',user,limit:200,page});if(tok!==L.tok)return;
-    for(const t of arr(d.lovedtracks?.track))add(t.name,t.artist?.name||t.artist?.['#text'],0,true);
-    if(page>=+(d.lovedtracks?.['@attr']?.totalPages||1))break;
+   if(loved){
+    lfStatus('Đang đọc các bài đã thả tim trên ListenBrainz…',0,1);
+    for(let off=0;off<1000;off+=100){
+     const d=await lb(`feedback/user/${u}/get-feedback?score=1&count=100&offset=${off}&metadata=true`);if(tok!==L.tok)return;
+     const fb=d?.feedback||[];
+     for(const f of fb){const m=f.track_metadata;if(m)add(m.track_name,m.artist_name,0,true,amOf(m))}
+     if(fb.length<100)break;
+    }
+   }
+  }else{
+   if(min){
+    lfStatus('Đang đọc các bài nghe nhiều trong '+PERIOD_TXT[period]+'…',0,1);
+    for(let page=1;page<=3;page++){
+     const d=await lfm({method:'user.gettoptracks',user,period,limit:200,page});if(tok!==L.tok)return;
+     let low=false;for(const t of arr(d.toptracks?.track)){const p=+t.playcount||0;if(p<min){low=true;break}add(t.name,t.artist?.name||t.artist?.['#text'],p,false)}
+     if(low||page>=+(d.toptracks?.['@attr']?.totalPages||1))break;
+    }
+   }
+   if(loved){
+    lfStatus('Đang đọc các bài đã thả tim…',0,1);
+    for(let page=1;page<=5;page++){
+     const d=await lfm({method:'user.getlovedtracks',user,limit:200,page});if(tok!==L.tok)return;
+     for(const t of arr(d.lovedtracks?.track))add(t.name,t.artist?.name||t.artist?.['#text'],0,true);
+     if(page>=+(d.lovedtracks?.['@attr']?.totalPages||1))break;
+    }
    }
   }
   const cands=[...C.values()].sort((a,b)=>(b.plays-a.plays)||(b.loved-a.loved)).slice(0,150);
@@ -712,7 +784,7 @@ async function scan(){
    if(!hit||(hit.none&&now-hit.t>7*864e5)||(hit.id&&!albums[hit.id])){
     let a=null,failed=false;
     for(let tries=0;;tries++){
-     try{a=await resolveTrack(c.song,c.artist);break}
+     try{a=await resolveTrack(c.song,c.artist,c.amb);break}
      catch(e){
       if(/quá tải/i.test(e.message)&&tries<2){lfStatus('MusicBrainz đang bận, đợi vài giây rồi thử lại…',0,1);await sleep(8000);continue}
       if(/kết nối|quá tải/i.test(e.message)){netErr=e.message;failed=true}
@@ -803,6 +875,7 @@ F.list.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove(
 F.bar.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){L.filter=b.dataset.f;renderQueue()}});
 F.unres.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const c=L.unres[+b.dataset.u];setTab('search');E.song.value=c.song;E.artist.value=c.artist;search()});
 F.scan.addEventListener('click',scan);
+document.querySelector('.hseg').addEventListener('click',e=>{const b=e.target.closest('[data-hs]');if(b){setHs(b.dataset.hs);saveSet()}});
 F.cancel.addEventListener('click',()=>{L.stop=true;F.cancel.hidden=true;lfStatus('Đang dừng, giữ lại các album đã tìm được…',0,1)});
 [F.user,F.key,F.min,F.period,F.loved,F.auto,F.flac,F.wait].forEach(x=>x.addEventListener('change',saveSet));
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
@@ -813,7 +886,7 @@ renderHist();
 loadSet();renderQueue();
 setTab(ls.get(LK.tab,null)==='lfm'?'lfm':'search');
 if(NATIVE){readState();if(L.running)L.poll=setInterval(readState,1000)}
-if(F.auto.checked&&F.user.value&&F.key.value&&Date.now()-ls.get(LK.last,0)>12*36e5)scan();
+if(F.auto.checked&&F.user.value&&(L.hs==='lb'||F.key.value)&&Date.now()-ls.get(LK.last,0)>12*36e5)scan();
 // mở từ menu Chia sẻ của Android: ./?title=…&text=…&url=…
 const P=new URLSearchParams(location.search);
 if(['title','text','url'].some(k=>P.get(k))){
