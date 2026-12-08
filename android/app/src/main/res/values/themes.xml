@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AlbumFinder" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/band</item>
+        <item name="android:statusBarColor">@color/band</item>
+        <item name="android:navigationBarColor">@color/band</item>
+        <item name="android:colorAccent">#2B45F5</item>
+    </style>
+    <color name="band">#121318</color>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Album Finder</string>
+    <string name="a11y_label">Album Finder – tự tải bằng Seeker</string>
+    <string name="a11y_summary">Tự bấm tìm và tải album trong Seeker khi bạn bấm “Tự tải”.</string>
+    <string name="a11y_description">Album Finder dùng quyền này để điều khiển Seeker thay bạn: mở ô tìm với tên album, bấm Search, đọc danh sách kết quả, chọn thư mục tốt nhất rồi bấm Download Folder.\n\nDịch vụ chỉ xem và bấm trong app Seeker, chỉ hoạt động khi bạn bấm “Tự tải” trong Album Finder, và không gửi nội dung màn hình đi đâu cả.</string>
+</resources>

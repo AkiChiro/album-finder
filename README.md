@@ -1,25 +1,72 @@
 # Album Finder cho Soulseek
 
-App Android (PWA) giúp tìm **album chứa một bài hát** để tải trên Soulseek/Seeker, vì người dùng Soulseek thường chia sẻ nhạc theo thư mục album.
+Tìm **album chứa một bài hát** để tải trên Soulseek/Seeker (người dùng Soulseek thường chia sẻ theo thư mục album), và **tự tải các album từ lịch sử nghe** của bạn.
 
-- Nhập tên bài hát (+ nghệ sĩ) → danh sách album/EP/single có bài đó, số thứ tự bài, tracklist từng phiên bản.
-- Nút **Seeker** mở menu Chia sẻ của Android → chọn "Search Here" (Seeker) là có sẵn câu tìm "Nghệ sĩ Album".
-- Đang nghe trên YouTube Music / YouTube / Spotify / Shazam → **Chia sẻ → Album Finder**, app tự đọc tên bài và nghệ sĩ.
-- Nguồn dữ liệu: [MusicBrainz](https://musicbrainz.org) (chi tiết, có tên gốc tiếng Nhật) và Apple Music Search API (romaji/tiếng Anh, xếp theo độ phổ biến).
+Có hai bản dùng chung một giao diện (`index.html`):
 
-## Cài lên điện thoại
+| | PWA (web app) | App Android |
+| --- | --- | --- |
+| Tìm album theo tên bài / nghệ sĩ, xem tracklist | ✓ | ✓ |
+| Chia sẻ từ YouTube Music / Spotify / Shazam sang | ✓ | ✓ |
+| Tab **Lịch sử nghe**: lấy bài nghe nhiều + bài thả tim từ Last.fm → danh sách album cần tải | ✓ | ✓ |
+| Bấm Seeker để mở sẵn ô tìm | qua menu Chia sẻ | mở thẳng |
+| **Tự tải**: tự mở Seeker, bấm tìm, chọn thư mục, bấm Download Folder | | ✓ |
 
-1. Mở trang GitHub Pages của repo bằng Chrome trên Android.
-2. Bấm nút **Cài app** trên đầu trang, hoặc menu ⋮ → **Cài đặt ứng dụng** / **Thêm vào màn hình chính**.
-3. Sau khi cài, Album Finder xuất hiện trong ngăn ứng dụng và trong menu Chia sẻ.
+PWA: <https://akichiro.github.io/album-finder/>
+
+## Chuẩn bị lịch sử nghe (Last.fm)
+
+1. Tạo tài khoản [Last.fm](https://www.last.fm).
+2. **Spotify:** Last.fm → Settings → Applications → Spotify Scrobbling → Connect.
+3. **YouTube Music:** cài app [Pano Scrobbler](https://play.google.com/store/apps/details?id=com.arn.scrobble), đăng nhập Last.fm, cấp quyền đọc thông báo, bật cho YouTube Music.
+4. Tạo API key miễn phí tại <https://www.last.fm/api/account/create> (tên app tuỳ ý, bỏ trống callback).
+5. Trong Album Finder → tab **Lịch sử nghe**: nhập tên người dùng + API key, chọn "nghe ít nhất N lần trong khoảng …", tick "bài đã thả tim", bấm **Quét lịch sử**.
+
+App tìm album gốc của từng bài qua MusicBrainz (ưu tiên Album → EP → Single, bỏ bản live/remix/bootleg), gộp các bài cùng album, và nhớ album nào đã tải.
+
+## App Android: tự tải bằng Seeker
+
+App dùng quyền **Trợ năng (Accessibility)** để điều khiển [Seeker](https://github.com/jackBonadies/SeekerAndroid) như người dùng thật: gửi câu tìm sang Seeker → bấm Search → chờ kết quả → đọc danh sách → chọn thư mục tốt nhất → bấm **Download Folder**. Các phần tử được tìm theo view ID trong mã nguồn mở của Seeker, không theo toạ độ màn hình.
+
+Thư mục được chọn theo: tên thư mục khớp tên album (kể cả tên Nhật/Latin) → FLAC (nếu bật ưu tiên) → còn slot tải ngay → tốc độ cao; thư mục thiếu nhiều bài bị trừ điểm. Mỗi album thử tối đa 3 câu tìm (nghệ sĩ + album, tên Latin, chỉ tên album).
+
+### Cài đặt
+
+1. Cài APK (cho phép cài từ nguồn không xác định).
+2. Android 13 trở lên: **Cài đặt → Ứng dụng → Album Finder → ⋮ → Cho phép cài đặt bị hạn chế** (nếu không, công tắc Trợ năng sẽ bị mờ).
+3. **Cài đặt → Trợ năng → Album Finder – tự tải bằng Seeker → Bật.** Dịch vụ chỉ xem và bấm trong Seeker, chỉ chạy khi bạn bấm Tự tải.
+4. Seeker phải đã đăng nhập và đã chọn thư mục tải về.
+
+### Chạy
+
+Tab **Lịch sử nghe** → **Quét lịch sử** → bỏ chọn album không muốn → bật **Chạy thử** lần đầu để xem app chọn thư mục nào (xem **Nhật ký**) → tắt Chạy thử → **Tự tải**. Trong lúc chạy đừng chạm màn hình; nút **■ Dừng** nổi ở dưới màn hình để dừng. Xong, app tự quay lại và đánh dấu các album đã tải.
+
+Nếu Seeker cập nhật giao diện và app bấm sai: bấm **Copy nhật ký**, nhật ký có danh sách view ID đang thấy trên màn hình để sửa nhanh.
+
+### Build
+
+```bash
+cd android
+./gradlew assembleRelease        # APK: app/build/outputs/apk/release/
+./gradlew test                   # unit test cho bộ chọn thư mục (Scorer)
+```
+
+Cần Android SDK 35. Ký bản release bằng `android/keystore.properties` (không commit):
+
+```properties
+storeFile=albumfinder.jks
+storePassword=…
+keyAlias=albumfinder
+keyPassword=…
+```
 
 ## Cấu trúc
 
-| File | Vai trò |
+| Đường dẫn | Vai trò |
 | --- | --- |
-| `index.html` | Toàn bộ giao diện và logic |
-| `manifest.webmanifest` | Thông tin app, icon, share target |
-| `sw.js` | Service worker: lưu sẵn giao diện để mở nhanh/offline |
-| `icons/` | Icon 192/512 và icon maskable |
+| `index.html` | Toàn bộ giao diện và logic web (tìm album, Last.fm, điều khiển tự tải) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA: cài lên màn hình chính, nhận chia sẻ, mở offline |
+| `android/` | App Kotlin: WebView chạy `index.html` + cầu nối `window.Autopilot` + `AutopilotService` (Trợ năng) |
+| `android/app/src/main/java/.../Scorer.kt` | Chấm điểm thư mục kết quả Soulseek (có unit test) |
 
-Không có backend, không cần build. Mọi yêu cầu đi thẳng từ điện thoại tới MusicBrainz / Apple Music (cả hai đều cho phép CORS). MusicBrainz giới hạn khoảng 1 yêu cầu/giây nên mỗi lần tìm mất vài giây.
+Không có backend. Dữ liệu lấy trực tiếp từ MusicBrainz, Apple Music Search API và Last.fm API; cài đặt và danh sách đã tải lưu trong bộ nhớ trình duyệt/app trên máy.

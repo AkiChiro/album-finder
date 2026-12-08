@@ -52,10 +52,14 @@ form{display:grid;gap:12px}
 #install{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3d48;background:none;color:#f1f1f4;font-weight:600;font-size:14px}
 .go{margin-left:auto;height:46px;padding:0 26px;border:0;border-radius:10px;background:#2b45f5;color:#fff;font-weight:700;font-size:16px}
 @media(max-width:420px){.go{flex:1 0 100%}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#1d1e24;border:1px solid #2f3139;border-radius:12px;padding:3px;margin-bottom:14px}
+.tabs button{border:0;background:none;color:#c9cbd4;height:42px;border-radius:9px;font-size:15px;font-weight:600}
+.tabs button[aria-selected=true]{background:#f1f1f4;color:#121318}
 </style>
 <header class="band">
  <div class="wrap">
   <div class="brand"><div class="disc" aria-hidden="true"></div><div><h1>Album Finder</h1><p class="sub">Từ tên bài hát ra album chứa nó — để tìm trên Soulseek</p></div><button type="button" id="install" hidden>Cài app</button></div>
+  <nav class="tabs" role="tablist" aria-label="Chế độ"><button type="button" role="tab" data-tab="search" aria-selected="true">Tìm album</button><button type="button" role="tab" data-tab="lfm" aria-selected="false">Lịch sử nghe</button></nav>
   <form id="f" autocomplete="off">
    <div class="fields">
     <label class="fld"><span>Tên bài hát (hoặc dán link YouTube/Spotify)</span><input id="song" type="search" placeholder="vd: アイドル, Lemon, Bohemian Rhapsody" enterkeyhint="search"></label>
@@ -132,6 +136,7 @@ ol.trk{list-style:none;margin:0;padding:0}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <main class="wrap">
+<div id="searchView">
  <p id="shared" hidden></p>
  <p id="status" role="status" aria-live="polite"></p>
  <div id="artistBar" class="bar" hidden></div>
@@ -155,6 +160,71 @@ ol.trk{list-style:none;margin:0;padding:0}
    <li>“Chỉ bản gốc” ẩn các album chỉ có bản live, instrumental, remix hay TV size.</li>
   </ul>
  </section>
+</div>
+
+<style>
+#lfmView h2{font:600 18px/1.2 Archivo,system-ui,sans-serif;margin:0 0 6px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+@media(max-width:560px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.lf{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.lf a{color:var(--acc);font-weight:600}
+.lf input,.lf select,.opt select{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.ck input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.btn{height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;font-size:16px}
+@media (prefers-color-scheme:dark){.btn{color:#0e0f12}}
+.btn.s{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.brow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.brow .btn{flex:1 1 180px}
+#lfStatus{font-size:14px;color:var(--mute);margin:4px 0 12px;min-height:21px}
+#lfStatus.err{color:#c23b22}
+.why{font-size:13px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}
+.why b{color:var(--ink);font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 7px;border-radius:5px;margin-right:5px}
+.badge.ok{background:#dff3e6;color:#13643a}
+.badge.no{background:var(--warn);color:var(--warnInk)}
+@media (prefers-color-scheme:dark){.badge.ok{background:#173b27;color:#8fe0b0}}
+.qi.done{opacity:.62}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.opt select{width:auto}
+#autoProg{margin:10px 0 0;font-size:14px}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+details.log summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--mute)}
+#autoLog{max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}
+.unres{font-size:14px;color:var(--mute)}
+.unres button{margin:4px 6px 0 0}
+</style>
+<section id="lfmView" hidden>
+ <div class="card" id="lfmSet">
+  <h2>Album cần tải từ lịch sử nghe</h2>
+  <p class="why">Spotify (kết nối sẵn với Last.fm) và YouTube Music (qua app Pano Scrobbler) ghi lịch sử về Last.fm. App đọc bài bạn nghe nhiều và bài đã thả tim, rồi tìm album gốc chứa chúng.</p>
+  <div class="lgrid">
+   <label class="lf">Tên người dùng Last.fm<input id="lfUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="vd: akichiro"></label>
+   <label class="lf"><span>API key · <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">tạo miễn phí</a></span><input id="lfKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 ký tự"></label>
+   <label class="lf">Lấy bài nghe ít nhất<select id="lfMin"><option value="2">2 lần</option><option value="3" selected>3 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="0">Không lấy theo số lần</option></select></label>
+   <label class="lf">Trong khoảng<select id="lfPeriod"><option value="7day">7 ngày qua</option><option value="1month" selected>1 tháng qua</option><option value="3month">3 tháng qua</option><option value="6month">6 tháng qua</option><option value="12month">12 tháng qua</option><option value="overall">Từ trước tới nay</option></select></label>
+  </div>
+  <label class="ck"><input type="checkbox" id="lfLoved" checked> Thêm các bài đã thả tim (Loved)</label>
+  <label class="ck"><input type="checkbox" id="lfAuto"> Tự quét khi mở app (tối đa 1 lần mỗi 12 giờ)</label>
+  <div class="brow"><button type="button" class="btn" id="lfScan">Quét lịch sử</button><button type="button" class="btn s" id="lfCancel" hidden>Dừng quét</button></div>
+ </div>
+ <p id="lfStatus" role="status" aria-live="polite"></p>
+ <div class="card" id="auto" hidden>
+  <h2>Tự tải bằng Seeker</h2>
+  <p class="why" id="autoSvc"></p>
+  <div class="opt"><span>Ưu tiên FLAC</span><input type="checkbox" id="apFlac" checked style="width:22px;height:22px;accent-color:var(--acc)"></div>
+  <div class="opt"><span>Chờ kết quả tìm mỗi album</span><select id="apWait"><option value="10">10 giây</option><option value="15" selected>15 giây</option><option value="25">25 giây</option><option value="40">40 giây</option></select></div>
+  <div class="opt"><span>Chạy thử: chỉ chọn thư mục, không bấm tải</span><input type="checkbox" id="apDry" style="width:22px;height:22px;accent-color:var(--acc)"></div>
+  <div class="brow"><button type="button" class="btn" id="apStart">Tự tải</button><button type="button" class="btn s" id="apStop" hidden>Dừng</button></div>
+  <p id="autoProg" hidden></p><div class="meter" id="autoMeter" hidden><i></i></div>
+  <details class="log"><summary>Nhật ký lần chạy gần nhất</summary><pre id="autoLog">Chưa chạy lần nào.</pre><button type="button" class="btn s" id="apCopyLog">Copy nhật ký</button></details>
+ </div>
+ <div id="lfBar" class="bar" hidden></div>
+ <div id="lfList"></div>
+ <div id="lfUnres" class="unres"></div>
+</section>
 </main>
 <div id="toast" class="toast" role="status"></div>
 
@@ -170,7 +240,8 @@ const norm=s=>(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/g
 const isLatin=s=>!!s&&!/[^\u0000-\u024f\u1e00-\u1eff]/.test(s);
 const year=d=>(d||'').slice(0,4);
 const dur=ms=>{if(!ms)return'';const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const canShare=typeof navigator.share==='function';
+const NATIVE=window.Autopilot||null; // có khi chạy trong app Android Album Finder
+const canShare=!!NATIVE||typeof navigator.share==='function';
 // nút gửi sang Seeker (qua menu Chia sẻ của Android) + nút Copy
 const qBtns=(q,small)=>(canShare?`<button type="button" class="cp${small?' s':''}" data-share="${esc(q)}">Seeker</button>`:'')+`<button type="button" class="cp${canShare||small?' s':''}" data-copy="${esc(q)}">Copy</button>`;
 
@@ -178,12 +249,12 @@ const qBtns=(q,small)=>(canShare?`<button type="button" class="cp${small?' s':''
 let mbLast=0,mbQ=Promise.resolve();
 function mb(path){ // MusicBrainz cho phép ~1 yêu cầu/giây
  const run=async()=>{
-  for(let i=0;i<4;i++){
+  for(let i=0;i<6;i++){
    const w=mbLast+1100-Date.now(); if(w>0) await sleep(w);
    mbLast=Date.now();
    let r;
    try{r=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json')}
-   catch(e){if(i<3){await sleep(1200);continue}throw new Error('Không kết nối được MusicBrainz. Kiểm tra mạng rồi thử lại.')}
+   catch(e){if(i<5){await sleep(1200);continue}throw new Error('Không kết nối được MusicBrainz. Kiểm tra mạng rồi thử lại.')}
    if(r.status===503||r.status===429){await sleep(1500*(i+1));continue}
    if(r.status===404) throw new Error('MusicBrainz không có dữ liệu này.');
    if(!r.ok) throw new Error('MusicBrainz báo lỗi '+r.status+'.');
@@ -219,8 +290,8 @@ const FR=f=>/^(cd|sacd|hdcd|shm|blu-spec)/i.test(f)?0:/digital/i.test(f)?1:!f?2:
 const edSort=(a,b)=>(STR[a.status]??3)-(STR[b.status]??3)||FR(a.format)-FR(b.format)||(a.date||'9999').localeCompare(b.date||'9999');
 const edLabel=e=>[year(e.date)||'?',e.country,e.format,e.count?e.count+' bài':'',e.status&&e.status!=='Official'?e.status:'',e.dis].filter(Boolean).join(' · ');
 function newGroup(o){return Object.assign({alt:new Set(),recs:new Map(),vars:new Set(),orig:false,eds:null,num:'',total:0,date:'',va:false,la:''},o)}
-function groupMB(recs){
- const uv=variant(S.song),G=new Map();
+function groupMB(recs,song=S.song,pick=S.pick){
+ const uv=variant(song),G=new Map();
  for(const r of recs){
   let v=variant(r.title,r.disambiguation,r.video); if(v===uv)v='';
   for(const rel of r.releases||[]){
@@ -230,7 +301,7 @@ function groupMB(recs){
    if(!g){
     const ma=ac?.[0]?.artist,rich=(r['artist-credit']||[]).find(c=>c.artist?.id===ma?.id)?.artist;
     const va=/various artists/i.test(acName(ac));
-    g=newGroup({src:'mb',id:rg.id,title:rg.title||rel.title,cat:va?'Tổng hợp':cat(rg['primary-type'],rg['secondary-types']),artist:acName(ac),qa:ma?.name||'',va,la:latinName(S.pick&&S.pick.id===ma?.id?S.pick:(rich||ma)),eds:[]});
+    g=newGroup({src:'mb',id:rg.id,title:rg.title||rel.title,cat:va?'Tổng hợp':cat(rg['primary-type'],rg['secondary-types']),artist:acName(ac),qa:ma?.name||'',va,la:latinName(pick&&pick.id===ma?.id?pick:(rich||ma)),eds:[]});
     G.set(rg.id,g);
    }
    g.recs.set(r.id,{title:r.title,v});
@@ -458,7 +529,8 @@ function renderHist(){const h=getHist();E.hist.innerHTML=h.length?`<h2>Tìm gầ
 let tt;function toast(m){E.toast.textContent=m;E.toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>E.toast.classList.remove('on'),1800)}
 async function copy(t){
  let ok=false;
- try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+ if(NATIVE){try{NATIVE.copy(t);ok=true}catch(e){}}
+ if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
  toast(ok?'Đã copy: '+t:'Không copy được, hãy chọn chữ và copy tay');
 }
@@ -466,6 +538,7 @@ function setSrc(s){S.src=s;document.querySelectorAll('.seg button').forEach(x=>x
 
 /* ---------- Android: gửi sang Seeker, nhận chia sẻ ---------- */
 async function toSeeker(t){
+ if(NATIVE){let ok=false;try{ok=NATIVE.sendToSeeker(t)}catch(e){}if(!ok)toast('Không mở được Seeker. Đã cài Seeker chưa?');return}
  try{navigator.clipboard?.writeText(t).catch(()=>{})}catch(e){} // copy sẵn để dán nếu cần
  try{await navigator.share({text:t})}catch(e){if(e&&e.name!=='AbortError')copy(t)}
 }
@@ -508,6 +581,7 @@ async function parseShared(title,text,url){
  return null;
 }
 async function handleShared(title,text,url){
+ setTab('search');
  const tok=++S.tok;
  E.intro.hidden=true;E.list.innerHTML='';E.ab.hidden=E.cb.hidden=true;E.shared.hidden=true;
  status('Đang đọc nội dung được chia sẻ…',0,1);
@@ -529,7 +603,7 @@ let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;E.install.hidden=false});
 addEventListener('appinstalled',()=>{E.install.hidden=true;toast('Đã cài Album Finder')});
 E.install.addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;E.install.hidden=true});
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- sự kiện ---------- */
 E.f.addEventListener('submit',e=>{
@@ -556,8 +630,190 @@ E.list.addEventListener('click',async e=>{
 E.list.addEventListener('change',e=>{const s=e.target.closest('select[data-ed]');if(!s)return;const c=s.closest('.card'),g=S.view[+c.dataset.i];g.edId=s.value;loadTL(c,g)});
 E.list.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
 
+/* ---------- Lịch sử nghe (Last.fm) → album cần tải ---------- */
+const LK={set:'albumfinder-lfm',done:'albumfinder-done',res:'albumfinder-res',alb:'albumfinder-albums',last:'albumfinder-lastscan',items:'albumfinder-queue',tab:'albumfinder-tab'};
+const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const L={items:ls.get(LK.items,[]),unres:[],filter:'todo',tok:0,stop:false,sel:new Set(),poll:null,running:false};
+const F={user:$('#lfUser'),key:$('#lfKey'),min:$('#lfMin'),period:$('#lfPeriod'),loved:$('#lfLoved'),auto:$('#lfAuto'),scan:$('#lfScan'),cancel:$('#lfCancel'),st:$('#lfStatus'),bar:$('#lfBar'),list:$('#lfList'),unres:$('#lfUnres'),box:$('#auto'),svc:$('#autoSvc'),flac:$('#apFlac'),wait:$('#apWait'),dry:$('#apDry'),start:$('#apStart'),stop:$('#apStop'),prog:$('#autoProg'),meter:$('#autoMeter'),log:$('#autoLog'),copyLog:$('#apCopyLog')};
+const PERIOD_TXT={'7day':'7 ngày qua','1month':'1 tháng qua','3month':'3 tháng qua','6month':'6 tháng qua','12month':'12 tháng qua','overall':'toàn bộ lịch sử'};
+const LFERR={6:'Không tìm thấy người dùng Last.fm này.',10:'API key không hợp lệ, kiểm tra lại 32 ký tự.',17:'Hồ sơ Last.fm này đang để riêng tư.',26:'API key đã bị khoá.',29:'Last.fm đang giới hạn tốc độ, thử lại sau ít phút.'};
+function lfStatus(m,err,spin){F.st.className=err?'err':'';F.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(m)}
+function loadSet(){const v=ls.get(LK.set,{});F.user.value=v.user||'';F.key.value=v.key||'';if(v.min!=null)F.min.value=v.min;if(v.period)F.period.value=v.period;F.loved.checked=v.loved!==false;F.auto.checked=!!v.auto;if(v.flac!=null)F.flac.checked=v.flac;if(v.wait)F.wait.value=v.wait}
+function saveSet(){ls.set(LK.set,{user:F.user.value.trim(),key:F.key.value.trim(),min:F.min.value,period:F.period.value,loved:F.loved.checked,auto:F.auto.checked,flac:F.flac.checked,wait:F.wait.value})}
+async function lfm(params){
+ const u='https://ws.audioscrobbler.com/2.0/?'+new URLSearchParams({...params,api_key:F.key.value.trim(),format:'json'});
+ let r,d={};
+ try{r=await fetch(u)}catch(e){throw new Error('Không kết nối được Last.fm. Kiểm tra mạng rồi thử lại.')}
+ try{d=await r.json()}catch(e){}
+ if(d&&d.error)throw new Error(LFERR[d.error]||('Last.fm báo lỗi: '+(d.message||d.error)));
+ if(!r.ok)throw new Error('Last.fm báo lỗi '+r.status+'.');
+ return d;
+}
+const arr=x=>Array.isArray(x)?x:x?[x]:[];
+// bỏ phần thừa trong tên bài: (feat. …), - Remastered 2011, [Bonus Track]
+const cleanTitle=t=>(t||'').replace(/\s*[(\[](feat|ft|with|prod)\.?\s[^)\]]*[)\]]/gi,'').replace(/\s+-\s+[^-]*(remaster|version|edit|mix|mono|stereo|live|bonus)[^-]*$/i,'').replace(/\s*\[[^\]]*(remaster|bonus)[^\]]*\]/gi,'').trim()||t;
+const mainArtist=a=>(a||'').split(/\s+(?:feat\.?|ft\.?|featuring|x|×|&)\s+|,\s+|、/i)[0].trim()||a;
+const ckey=(a,s)=>norm(a)+'|'+norm(cleanTitle(s));
+const artistMemo=new Map();
+async function pickArtist(name){
+ const k=norm(name);if(artistMemo.has(k))return artistMemo.get(k);
+ let a=null;
+ for(const n of [...new Set([name,mainArtist(name)])]){
+  const d=await mb('artist?query='+encodeURIComponent(lq(n))+'&limit=3');
+  const top=(d.artists||[])[0];
+  if(top&&top.score>=85){a=top;break}
+ }
+ artistMemo.set(k,a);return a;
+}
+async function resolveTrack(song,artist){
+ const pick=await pickArtist(artist),t=cleanTitle(song);
+ const q=s=>encodeURIComponent(pick?`${s} AND arid:${pick.id}`:`${s} AND artist:(${words(mainArtist(artist))})`);
+ let d=await mb(`recording?query=${q('recording:'+ph(t))}&limit=100`);
+ if(!(d.recordings||[]).length)d=await mb(`recording?query=${q('recording:('+words(t)+')')}&limit=100`);
+ const g=groupMB(d.recordings||[],t,pick).filter(g=>g.orig&&!g.boot).sort(byCat)[0];
+ if(!g)return null;
+ const counts=g.eds.filter(e=>e.status==='Official'&&e.count>0).map(e=>e.count); // bản thường thường ít bài nhất
+ return{id:g.id,title:g.title,artist:g.artist,date:g.date,cat:g.cat,total:counts.length?Math.min(...counts):g.total,alt:[...g.alt].slice(0,4),queries:queries(g)};
+}
+const weight=i=>i.why.reduce((s,w)=>s+w.p+(w.l?5:0),0);
+async function scan(){
+ saveSet();
+ const user=F.user.value.trim(),key=F.key.value.trim(),min=+F.min.value,period=F.period.value,loved=F.loved.checked;
+ if(!user||!key){lfStatus('Nhập tên người dùng Last.fm và API key trước nhé.',1);(user?F.key:F.user).focus();return}
+ if(!min&&!loved){lfStatus('Chọn ít nhất một nguồn: số lần nghe hoặc bài đã thả tim.',1);return}
+ const tok=++L.tok;L.stop=false;F.scan.disabled=true;F.cancel.hidden=false;
+ try{
+  const C=new Map();
+  const add=(name,artist,plays,lv)=>{if(!name||!artist)return;const k=ckey(artist,name),c=C.get(k)||{song:name,artist,plays:0,loved:false};c.plays=Math.max(c.plays,plays||0);c.loved=c.loved||lv;C.set(k,c)};
+  if(min){
+   lfStatus('Đang đọc các bài nghe nhiều trong '+PERIOD_TXT[period]+'…',0,1);
+   for(let page=1;page<=3;page++){
+    const d=await lfm({method:'user.gettoptracks',user,period,limit:200,page});if(tok!==L.tok)return;
+    let low=false;for(const t of arr(d.toptracks?.track)){const p=+t.playcount||0;if(p<min){low=true;break}add(t.name,t.artist?.name||t.artist?.['#text'],p,false)}
+    if(low||page>=+(d.toptracks?.['@attr']?.totalPages||1))break;
+   }
+  }
+  if(loved){
+   lfStatus('Đang đọc các bài đã thả tim…',0,1);
+   for(let page=1;page<=5;page++){
+    const d=await lfm({method:'user.getlovedtracks',user,limit:200,page});if(tok!==L.tok)return;
+    for(const t of arr(d.lovedtracks?.track))add(t.name,t.artist?.name||t.artist?.['#text'],0,true);
+    if(page>=+(d.lovedtracks?.['@attr']?.totalPages||1))break;
+   }
+  }
+  const cands=[...C.values()].sort((a,b)=>(b.plays-a.plays)||(b.loved-a.loved)).slice(0,150);
+  if(!cands.length){lfStatus('Không có bài nào khớp điều kiện. Thử giảm số lần nghe hoặc tăng khoảng thời gian.',1);return}
+  const res=ls.get(LK.res,{}),albums=ls.get(LK.alb,{}),now=Date.now(),byId=new Map(),unres=[];
+  let n=0,netErr='';
+  for(const c of cands){
+   if(L.stop||tok!==L.tok)break;
+   n++;lfStatus(`Đang tìm album cho bài ${n}/${cands.length}: ${c.song} — ${c.artist}`,0,1);
+   const k=ckey(c.artist,c.song);let hit=res[k];
+   if(!hit||(hit.none&&now-hit.t>7*864e5)||(hit.id&&!albums[hit.id])){
+    let a=null,failed=false;
+    for(let tries=0;;tries++){
+     try{a=await resolveTrack(c.song,c.artist);break}
+     catch(e){
+      if(/quá tải/i.test(e.message)&&tries<2){lfStatus('MusicBrainz đang bận, đợi vài giây rồi thử lại…',0,1);await sleep(8000);continue}
+      if(/kết nối|quá tải/i.test(e.message)){netErr=e.message;failed=true}
+      break;
+     }
+    }
+    if(netErr){n--;break} // lỗi mạng: dừng nhưng giữ các album đã tìm được, lần quét sau đi tiếp từ cache
+    if(!failed){hit=a?{id:a.id,t:now}:{none:1,t:now};res[k]=hit;if(a)albums[a.id]=a;ls.set(LK.res,res);ls.set(LK.alb,albums)}
+   }
+   if(hit?.id&&albums[hit.id]){const it=byId.get(hit.id)||{...albums[hit.id],why:[]};it.why.push({s:c.song,p:c.plays,l:c.loved});byId.set(hit.id,it)}
+   else if(hit?.none)unres.push(c);
+  }
+  if(tok!==L.tok)return;
+  L.items=[...byId.values()].sort((a,b)=>weight(b)-weight(a));L.unres=unres;
+  ls.set(LK.items,L.items);if(!L.stop&&!netErr)ls.set(LK.last,Date.now());
+  const done=ls.get(LK.done,{}),todo=L.items.filter(i=>!done[i.id]);
+  L.filter='todo';L.sel=new Set(todo.map(i=>i.id));
+  lfStatus([`${L.items.length} album từ ${n}/${cands.length} bài`,`${todo.length} album chưa tải`,unres.length?`${unres.length} bài không tìm được album`:'',netErr?netErr+' Bấm Quét lịch sử lần nữa để đi tiếp (bài đã tìm được không phải tìm lại).':L.stop?'đã dừng giữa chừng':''].filter(Boolean).join(' · '),!!netErr);
+  renderQueue();
+ }catch(e){if(tok===L.tok)lfStatus(e.message,1)}
+ finally{if(tok===L.tok){F.scan.disabled=false;F.cancel.hidden=true}}
+}
+function qItem(i,d){
+ const q=i.queries[0]?.q||'';
+ const why=i.why.slice(0,4).map(w=>`<b>${esc(w.s)}</b>${w.p?' '+w.p+' lần':''}${w.l?' ♥':''}`).join(' · ')+(i.why.length>4?` · +${i.why.length-4} bài`:'');
+ return `<article class="card qi${d?' done':''}" data-id="${esc(i.id)}">
+<div class="top"><div class="cov"><img loading="lazy" alt="" src="https://coverartarchive.org/release-group/${esc(i.id)}/front-250"></div>
+<div class="info"><h3>${esc(i.title)}</h3><p class="meta">${d?'<span class="badge ok">Đã tải</span>':''}<span class="tag">${esc(i.cat)}</span>${esc(i.artist)}${i.date?' · '+esc(year(i.date)):''}${i.total?' · '+i.total+' bài':''}</p><p class="why">Vì: ${why}</p></div></div>
+<div class="q"><code>${esc(q)}</code>${qBtns(q)}</div>
+<div class="acts">${NATIVE&&!d?`<label class="ck"><input type="checkbox" data-sel${L.sel.has(i.id)?' checked':''}> Tự tải album này</label>`:''}<button type="button" class="lk" data-done>${d?'Bỏ đánh dấu đã tải':'Đánh dấu đã tải'}</button></div></article>`;
+}
+function renderQueue(){
+ const done=ls.get(LK.done,{}),all=L.items,todo=all.filter(i=>!done[i.id]),got=all.filter(i=>done[i.id]);
+ const view=L.filter==='todo'?todo:L.filter==='done'?got:all;
+ F.bar.hidden=!all.length;
+ F.bar.innerHTML=[['todo','Chưa tải',todo.length],['done','Đã tải',got.length],['all','Tất cả',all.length]].map(([v,l,n])=>`<button type="button" class="chip" data-f="${v}" aria-pressed="${L.filter===v}">${l}<small>${n}</small></button>`).join('');
+ F.list.innerHTML=view.map(i=>qItem(i,done[i.id])).join('')||(all.length?'<div class="empty"><p>Không có album nào ở mục này.</p></div>':'');
+ F.unres.innerHTML=L.unres.length?`<p>Không tìm được album cho ${L.unres.length} bài, bấm để tìm tay:</p>`+L.unres.slice(0,30).map((c,k)=>`<button type="button" class="chip" data-u="${k}">${esc(c.song)} — ${esc(c.artist)}</button>`).join(''):'';
+ updateAuto();
+}
+function setTab(t){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ E.f.hidden=t!=='search';$('#searchView').hidden=t!=='search';$('#lfmView').hidden=t!=='lfm';
+ ls.set(LK.tab,t);
+ if(t==='lfm')updateAuto();
+}
+/* tự tải: chỉ có trong app Android (cầu nối window.Autopilot) */
+function updateAuto(){
+ if(!NATIVE){F.box.hidden=true;return}
+ F.box.hidden=!L.items.length&&!L.running;
+ let on=false,seeker=true;try{on=NATIVE.isServiceEnabled()}catch(e){}try{seeker=NATIVE.isSeekerInstalled()}catch(e){}
+ F.svc.innerHTML=!seeker?'Chưa cài Seeker trên máy này.':on?'Khi chạy, app mở Seeker, tự bấm tìm, chọn thư mục tốt nhất (khớp tên album, ưu tiên FLAC, còn slot, nhanh) rồi bấm Download Folder. Đừng chạm màn hình lúc đang chạy; bấm nút Dừng nổi trên màn hình để dừng.':'Cần bật quyền Trợ năng cho Album Finder để app tự bấm trong Seeker. <button type="button" class="lk" id="apA11y">Mở cài đặt Trợ năng</button>';
+ const n=L.items.filter(i=>L.sel.has(i.id)).length;
+ F.start.textContent=(F.dry.checked?'Chạy thử ':'Tự tải ')+n+' album';
+ F.start.disabled=!on||!seeker||!n||L.running;
+}
+function readState(){
+ if(!NATIVE)return;let st;try{st=JSON.parse(NATIVE.getState())}catch(e){return}
+ L.running=!!st.running;F.stop.hidden=!st.running;
+ if(st.total){F.prog.hidden=F.meter.hidden=false;F.prog.textContent=st.running?`Đang xử lý ${Math.min(st.index+1,st.total)}/${st.total}: ${st.current||''}`:`Xong: ${st.ok||0} album ${st.dry?'đã chọn được thư mục (chạy thử)':'đã bấm tải'}, ${st.fail||0} album không được.`;F.meter.firstElementChild.style.width=((st.running?st.index:st.total)/st.total*100)+'%'}
+ if(st.log)F.log.textContent=st.log;
+ const done=ls.get(LK.done,{});let ch=false;
+ for(const[id,r]of Object.entries(st.results||{}))if(r==='done'&&!done[id]){done[id]={t:Date.now(),by:'auto'};L.sel.delete(id);ch=true}
+ if(ch){ls.set(LK.done,done);renderQueue()}
+ if(!st.running&&L.poll){clearInterval(L.poll);L.poll=null}
+ updateAuto();
+}
+F.start.addEventListener('click',()=>{
+ const items=L.items.filter(i=>L.sel.has(i.id)).map(i=>({id:i.id,title:i.title,artist:i.artist,titles:[i.title,...(i.alt||[])],queries:i.queries.map(q=>q.q).filter((q,k,a)=>a.indexOf(q)===k&&!/ flac$/i.test(q)).slice(0,3),tracks:i.total||0}));
+ if(!items.length)return;
+ let ok=false;try{ok=NATIVE.start(JSON.stringify(items),JSON.stringify({preferFlac:F.flac.checked,waitSec:+F.wait.value,dryRun:F.dry.checked}))}catch(e){}
+ if(!ok){toast('Chưa bắt đầu được, kiểm tra quyền Trợ năng.');return}
+ L.running=true;updateAuto();clearInterval(L.poll);L.poll=setInterval(readState,1000);
+});
+F.stop.addEventListener('click',()=>{try{NATIVE.stop()}catch(e){}});
+F.svc.addEventListener('click',e=>{if(e.target.id==='apA11y')try{NATIVE.openAccessibilitySettings()}catch(err){}});
+F.dry.addEventListener('change',updateAuto);
+F.copyLog.addEventListener('click',()=>copy(F.log.textContent));
+F.list.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.copy!=null)return copy(b.dataset.copy);
+ if(b.dataset.share!=null)return toSeeker(b.dataset.share);
+ const c=b.closest('.qi');
+ if(c&&b.hasAttribute('data-done')){const id=c.dataset.id,done=ls.get(LK.done,{});if(done[id])delete done[id];else{done[id]={t:Date.now(),by:'tay'};L.sel.delete(id)}ls.set(LK.done,done);renderQueue()}
+});
+F.list.addEventListener('change',e=>{const x=e.target.closest('[data-sel]');if(!x)return;const id=x.closest('.qi').dataset.id;if(x.checked)L.sel.add(id);else L.sel.delete(id);updateAuto()});
+F.list.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+F.bar.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){L.filter=b.dataset.f;renderQueue()}});
+F.unres.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const c=L.unres[+b.dataset.u];setTab('search');E.song.value=c.song;E.artist.value=c.artist;search()});
+F.scan.addEventListener('click',scan);
+F.cancel.addEventListener('click',()=>{L.stop=true;F.cancel.hidden=true;lfStatus('Đang dừng, giữ lại các album đã tìm được…',0,1)});
+[F.user,F.key,F.min,F.period,F.loved,F.auto,F.flac,F.wait].forEach(x=>x.addEventListener('change',saveSet));
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){readState();if(L.running&&!L.poll)L.poll=setInterval(readState,1000)}});
+
 try{const s=localStorage.getItem('albumfinder-src');if(s)setSrc(s);const c=localStorage.getItem('albumfinder-cc');if(c)E.cc.value=c}catch(e){}
 renderHist();
+loadSet();renderQueue();
+setTab(ls.get(LK.tab,null)==='lfm'?'lfm':'search');
+if(NATIVE){readState();if(L.running)L.poll=setInterval(readState,1000)}
+if(F.auto.checked&&F.user.value&&F.key.value&&Date.now()-ls.get(LK.last,0)>12*36e5)scan();
 // mở từ menu Chia sẻ của Android: ./?title=…&text=…&url=…
 const P=new URLSearchParams(location.search);
 if(['title','text','url'].some(k=>P.get(k))){
