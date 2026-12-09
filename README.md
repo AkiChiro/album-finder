@@ -10,6 +10,7 @@ Có hai bản dùng chung một giao diện (`index.html`):
 | Chia sẻ từ YouTube Music / Spotify / Shazam sang | ✓ | ✓ |
 | Tab **Lịch sử nghe**: lấy bài nghe nhiều + bài thả tim từ ListenBrainz (hoặc Last.fm Pro) → danh sách album cần tải | ✓ | ✓ |
 | Bấm Seeker để mở sẵn ô tìm | qua menu Chia sẻ | mở thẳng |
+| Bong bóng nổi trên mọi app, kiểu Messenger | | ✓ |
 | **Tự tải**: tự mở Seeker, bấm tìm, chọn thư mục, bấm Download Folder | | ✓ |
 
 PWA: <https://akichiro.github.io/album-finder/>
@@ -38,6 +39,15 @@ Thư mục được chọn theo: tên thư mục khớp tên album (kể cả t�
 2. Android 13 trở lên: **Cài đặt → Ứng dụng → Album Finder → ⋮ → Cho phép cài đặt bị hạn chế** (nếu không, công tắc Trợ năng sẽ bị mờ).
 3. **Cài đặt → Trợ năng → Album Finder – tự tải bằng Seeker → Bật.** Dịch vụ chỉ xem và bấm trong Seeker, chỉ chạy khi bạn bấm Tự tải.
 4. Seeker phải đã đăng nhập và đã chọn thư mục tải về.
+
+### Bong bóng nổi (kiểu Messenger)
+
+Bấm **Bong bóng** ở đầu app (lần đầu cần cho phép *Hiển thị trên các ứng dụng khác*). Album Finder thu thành một hình tròn nổi trên mọi app:
+
+- chạm để mở khung Album Finder gọn, chạm ra ngoài hoặc bấm Back để thu lại;
+- kéo đi đâu cũng được, thả ra tự hít vào mép màn hình; kéo vào dấu × ở dưới để tắt;
+- chia sẻ bài từ YouTube Music/Spotify sang Album Finder sẽ mở thẳng trong bong bóng;
+- khi bấm Tự tải, khung tự thu lại để Seeker hiện ra, bong bóng hiện tiến độ (3/12…), xong thì tự mở lại kết quả.
 
 ### Chạy
 
@@ -68,7 +78,7 @@ keyPassword=…
 | --- | --- |
 | `index.html` | Toàn bộ giao diện và logic web (tìm album, lịch sử ListenBrainz/Last.fm, điều khiển tự tải) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA: cài lên màn hình chính, nhận chia sẻ, mở offline |
-| `android/` | App Kotlin: WebView chạy `index.html` + cầu nối `window.Autopilot` + `AutopilotService` (Trợ năng) |
+| `android/` | App Kotlin: WebView chạy `index.html` + cầu nối `window.Autopilot` (`WebBridge.kt`), `AutopilotService` (Trợ năng), `BubbleService` (bong bóng nổi), `ShareActivity` (nhận chia sẻ) |
 | `android/app/src/main/java/.../Scorer.kt` | Chấm điểm thư mục kết quả Soulseek (có unit test) |
 
 Không có backend. Dữ liệu lấy trực tiếp từ MusicBrainz, Apple Music Search API, ListenBrainz và Last.fm API; cài đặt và danh sách đã tải lưu trong bộ nhớ trình duyệt/app trên máy.

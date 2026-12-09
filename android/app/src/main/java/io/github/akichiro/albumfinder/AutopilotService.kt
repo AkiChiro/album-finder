@@ -286,6 +286,8 @@ class AutopilotService : AccessibilityService() {
     }
 
     private fun bringAppToFront() {
+        // floating bubble: show the results there instead of the full app
+        BubbleService.instance?.let { it.onRunFinished(); return }
         try {
             startActivity(Intent(this, MainActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))

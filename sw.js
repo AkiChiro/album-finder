@@ -1,6 +1,6 @@
 // Album Finder service worker: caches the app shell so it opens instantly and offline.
 // Music data (MusicBrainz, Apple Music, cover art) is never cached here.
-const V = 'album-finder-v3';
+const V = 'album-finder-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => {

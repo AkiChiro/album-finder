@@ -10,55 +10,243 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE   gọn, tự tin — một công cụ dùng hằng ngày
-   IDEA    lục thùng đĩa: mỗi kết quả là một bìa đĩa có nhãn và câu lệnh tìm
-   PICTURE dải mực đen chứa ô tìm kiếm; bên dưới là chồng bìa đĩa
-   COLOUR  mực #121318, giấy trắng, nhãn xanh cobalt; TYPE Archivo + system
-   LAYOUT  1 cột tối đa 760px; trên điện thoại thẻ full-width */
-:root{--bg:#f3f3f0;--card:#fff;--ink:#141519;--mute:#5b5e68;--line:#e1e1db;--band:#121318;--acc:#2b45f5;--accSoft:#e8ebff;--hl:#eef0ff;--warn:#fde8e0;--warnInk:#a6401d}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0f12;--card:#18191e;--ink:#ececf0;--mute:#9b9daa;--line:#2a2b33;--band:#07080a;--acc:#8391ff;--accSoft:#23284d;--hl:#1f2342;--warn:#3a2219;--warnInk:#f0a487}}
+/* Album Finder · Operate mode (Impeccable): restrained, familiar, brand in the details.
+   World kept from v1: ink band, paper surface, cobalt label, vinyl mark.
+   Hallmark floor: every colour and font through tokens below; no transition:all; no width/height animation;
+   focus-visible everywhere; reduced-motion fallback; overflow-x clip on html and body. */
+:root{
+  color-scheme:light dark;
+  --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans JP","Hiragino Sans",sans-serif;
+  --mono:ui-monospace,"SF Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --band:#121318;--band-2:#1c1d23;--band-line:#30323b;--band-ink:#f2f2f5;--band-mute:#a9abb6;--band-faint:#767986;
+  --bg:#f4f4f1;--surface:#ffffff;--surface-2:#efefeb;--ink:#141519;--mute:#575a64;--line:#e0e0da;--line-2:#cfcfc8;
+  --acc:#2b45f5;--acc-ink:#ffffff;--acc-soft:#e8ebff;--acc-text:#2437d8;
+  --ok:#14653b;--ok-soft:#ddf2e4;--warn:#9d3c1a;--warn-soft:#fbe6dc;--err:#b9341d;
+  --vin-1:#0d0d10;--vin-2:#25262c;--vin-3:#35363d;--vin-label:#c9ccd8;--vin-label-band:#8391ff;
+  --scrim:rgb(10 11 14 / .42);
+  --shadow-pop:0 2px 6px rgb(16 17 22 / .10),0 12px 32px rgb(16 17 22 / .16);--shadow-1:0 1px 2px rgb(16 17 22 / .10);
+  --r-s:8px;--r-m:12px;--r-l:16px;
+  --ease:cubic-bezier(.16,1,.3,1);--t:180ms;
+}
+@media (prefers-color-scheme:dark){:root{
+  --band:#07080a;--band-2:#15161b;--band-line:#2a2c34;
+  --bg:#0e0f12;--surface:#17181d;--surface-2:#202127;--ink:#ececf0;--mute:#a3a5b1;--line:#2a2b33;--line-2:#3a3b45;
+  --acc:#8391ff;--acc-ink:#0b0c10;--acc-soft:#22274a;--acc-text:#a9b2ff;
+  --ok:#8fe0b0;--ok-soft:#163626;--warn:#f2a98c;--warn-soft:#3a2219;--err:#ff8f7a;
+  --scrim:rgb(0 0 0 / .55);--shadow-1:0 1px 2px rgb(0 0 0 / .5);--shadow-pop:0 2px 6px rgb(0 0 0 / .4),0 14px 36px rgb(0 0 0 / .5);
+}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font);-webkit-text-size-adjust:100%;caret-color:var(--acc)}
+::selection{background:var(--acc-soft);color:var(--ink)}
+*{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;transition:none}
+a{color:var(--acc-text);text-underline-offset:3px}
 [hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.i.fill{fill:currentColor;stroke:none}
+.num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.band{background:var(--band);color:#f1f1f4;padding:20px 0 22px}
+
+/* ---------- ink band: brand, tabs, search ---------- */
+.band{background:var(--band);color:var(--band-ink);padding:18px 0 20px}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.disc{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,#8391ff 0 17%,#0b0b0d 18% 21%,#2b2c33 22% 24%,#17181c 25% 40%,#2a2b31 41% 42%,#17181c 43% 61%,#2a2b31 62% 63%,#17181c 64%)}
-h1{font:800 22px/1.1 Archivo,system-ui,sans-serif;margin:0}
-.sub{margin:3px 0 0;font-size:14px;color:#a9abb6}
+.disc{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--vin-label-band) 0 17%,var(--vin-1) 18% 21%,var(--vin-3) 22% 24%,var(--vin-2) 25% 40%,var(--vin-3) 41% 42%,var(--vin-2) 43% 61%,var(--vin-3) 62% 63%,var(--vin-2) 64%)}
+.bt{flex:1}
+h1{font:700 21px/1.15 var(--font);margin:0;letter-spacing:-.01em}
+.sub{margin:2px 0 0;font-size:14px;color:var(--band-mute)}
+.hbtn{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--band-line);background:none;color:var(--band-ink);font-weight:600;font-size:14px;transition:background-color var(--t) var(--ease)}
+.hbtn.ic{width:44px;padding:0;justify-content:center}
+.hbtn:active{background:var(--band-2)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--band-2);border:1px solid var(--band-line);border-radius:14px;padding:3px;margin-bottom:14px}
+.tabs button{border:0;background:none;color:var(--band-mute);height:42px;border-radius:11px;font-size:15px;font-weight:600;transition:background-color var(--t) var(--ease),color var(--t) var(--ease)}
+.tabs button[aria-selected=true]{background:var(--band-ink);color:var(--band)}
 form{display:grid;gap:12px}
 .fields{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
 @media(max-width:560px){.fields{grid-template-columns:minmax(0,1fr)}}
-.fld{display:grid;gap:4px}
-.fld span{font-size:13px;color:#a9abb6}
-.band input,.band select{height:48px;border-radius:10px;border:1px solid #2f3139;background:#1d1e24;color:#f1f1f4;padding:0 14px;font-size:16px;width:100%}
-.band input::placeholder{color:#737684}
+.fld{display:grid;gap:5px}
+.fld>span{font-size:13px;color:var(--band-mute)}
+.band input,.band select,.band .selbtn{height:48px;border-radius:var(--r-m);border:1px solid var(--band-line);background:var(--band-2);color:var(--band-ink);padding:0 14px;font-size:16px;width:100%;transition:border-color var(--t) var(--ease)}
+.band input:focus{border-color:var(--vin-label-band);outline:none}
+.band input::placeholder{color:var(--band-faint)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.seg{display:inline-flex;background:#1d1e24;border:1px solid #2f3139;border-radius:10px;padding:3px}
-.seg button{border:0;background:none;color:#c9cbd4;height:40px;padding:0 12px;border-radius:7px;font-size:14px}
-.seg button[aria-pressed=true]{background:#f1f1f4;color:#121318;font-weight:600}
-.band select#cc{width:auto;height:46px;padding:0 10px}
-.brand>div:nth-child(2){flex:1}
-#install{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3d48;background:none;color:#f1f1f4;font-weight:600;font-size:14px}
-.go{margin-left:auto;height:46px;padding:0 26px;border:0;border-radius:10px;background:#2b45f5;color:#fff;font-weight:700;font-size:16px}
+.seg{display:inline-flex;background:var(--band-2);border:1px solid var(--band-line);border-radius:var(--r-m);padding:3px}
+.seg button{border:0;background:none;color:var(--band-mute);height:42px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;transition:background-color var(--t) var(--ease),color var(--t) var(--ease)}
+.seg button[aria-pressed=true]{background:var(--band-ink);color:var(--band);font-weight:600}
+.band #cc,.band #cc+.selbtn{width:auto;min-width:96px;padding:0 12px}
+.go{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border:0;border-radius:var(--r-m);background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:16px;transition:transform var(--t) var(--ease)}
+.go:active{transform:scale(.97)}
 @media(max-width:420px){.go{flex:1 0 100%}}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:#1d1e24;border:1px solid #2f3139;border-radius:12px;padding:3px;margin-bottom:14px}
-.tabs button{border:0;background:none;color:#c9cbd4;height:42px;border-radius:9px;font-size:15px;font-weight:600}
-.tabs button[aria-selected=true]{background:#f1f1f4;color:#121318}
+
+/* ---------- shared surfaces ---------- */
+main{padding:18px 16px 72px}
+.status{font-size:14px;color:var(--mute);margin:0 0 12px;min-height:21px}
+.status.err{color:var(--err)}
+.spin{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--acc);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.note{margin:0 0 12px;padding:12px 14px;border-radius:var(--r-m);background:var(--acc-soft);font-size:14px;overflow-wrap:anywhere}
+.bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.wrapb{flex-wrap:wrap;overflow:visible}
+.lbl{flex:none;align-self:center;font-size:13px;color:var(--mute);margin-right:2px}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap;transition:background-color var(--t) var(--ease),color var(--t) var(--ease),border-color var(--t) var(--ease)}
+.chip .i{width:16px;height:16px}
+.chip small{color:var(--mute);font-size:13px;font-weight:400}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.7}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:14px;margin-bottom:12px}
+.top{display:flex;gap:14px;align-items:flex-start}
+.cov{width:72px;height:72px;flex:none;border-radius:var(--r-s);overflow:hidden;background:radial-gradient(circle,var(--vin-label) 0 13%,var(--vin-1) 14% 16%,var(--vin-2) 17% 45%,var(--vin-3) 46% 47%,var(--vin-2) 48% 70%,var(--vin-3) 71% 72%,var(--vin-2) 73%)}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.info{flex:1}
+.info h3{margin:0;font:600 17px/1.3 var(--font);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:5px 0 0;font-size:14px;color:var(--mute)}
+.meta>span{overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;font-size:12px;font-weight:600;padding:0 8px;border-radius:6px;background:var(--acc-soft);color:var(--acc-text)}
+.tag.w{background:var(--warn-soft);color:var(--warn)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag .i{width:14px;height:14px}
+.hit{margin:5px 0 0;font-size:14px}
+.as{margin:3px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.q{display:flex;align-items:center;gap:6px;margin-top:12px;background:var(--surface-2);border-radius:var(--r-m);padding:4px 4px 4px 14px}
+.q code{flex:1;font:500 15px/1.35 var(--mono);overflow-wrap:anywhere;padding:6px 0}
+.q .why{display:block;font:400 12px/1.3 var(--font);color:var(--mute);margin-bottom:2px}
+.cp{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:600;font-size:14px;transition:transform var(--t) var(--ease),background-color var(--t) var(--ease)}
+.cp:active{transform:scale(.96)}
+.cp.s{background:var(--surface);color:var(--acc-text);box-shadow:inset 0 0 0 1px var(--line-2)}
+.cp.ic{padding:0;width:44px}
+.cp .i{width:18px;height:18px}
+.acts{display:flex;flex-wrap:wrap;gap:2px;margin:6px -6px 0}
+.lk{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:none;color:var(--acc-text);font-weight:600;font-size:14px;border-radius:10px;transition:background-color var(--t) var(--ease)}
+.lk .i{width:18px;height:18px}
+.lk:active{background:var(--acc-soft)}
+.lk[aria-expanded=true] .i{transform:rotate(180deg)}
+.more{display:grid;gap:6px;margin-top:4px}
+.more .q{margin-top:0}
+.more .q code{font-size:14px}
+.tl{margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+.tlh{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.tlh label{display:flex;align-items:center;gap:8px;flex:1 1 220px}
+.tlh select,.tlh .selbtn{height:44px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:0 10px;font-size:14px;flex:1;max-width:100%}
+.tlh a{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap;min-height:44px}
+.tlh a .i{width:16px;height:16px}
+.load{font-size:14px;color:var(--mute);margin:4px 0}
+ol.trk{list-style:none;margin:0;padding:0}
+.trk li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:8px;border-radius:10px;font-size:15px}
+.trk li.dh{display:block;font-size:13px;font-weight:600;color:var(--mute);padding:12px 8px 2px}
+.trk .n{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.trk .d{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trk .t{overflow-wrap:anywhere}
+.trk li.on{background:var(--acc-soft);font-weight:600}
+.trk li.on .n{color:var(--acc-text)}
+.trk small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.moreres{display:block;width:100%;height:48px;border-radius:var(--r-m);border:1px solid var(--line-2);background:var(--surface);font-weight:600}
+.empty{background:var(--surface);border:1px dashed var(--line-2);border-radius:var(--r-l);padding:18px}
+.empty p{margin:0 0 10px}
+/* loading skeleton (Impeccable: skeletons, not spinners, where content will land) */
+.sk{pointer-events:none}
+.sk .cov,.sk i{background:var(--surface-2)}
+.sk i{display:block;height:12px;border-radius:6px;margin-top:10px}
+.sk .cov,.sk i{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+#intro h2,#lfmView h2{font:600 18px/1.25 var(--font);margin:6px 0 10px}
+.steps{margin:0 0 24px;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:600 15px var(--font)}
+.tips{margin:0 0 24px;padding-left:1.2em;display:grid;gap:8px;color:var(--mute);font-size:15px;max-width:68ch}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:var(--r-m);font-size:14px;box-shadow:var(--shadow-pop);transition:opacity var(--t) var(--ease),transform var(--t) var(--ease);max-width:calc(100vw - 32px);pointer-events:none;z-index:9;overflow-wrap:anywhere}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- history tab ---------- */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0 6px}
+@media(max-width:560px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.lf{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.lf input,.lf select,.lf .selbtn,.opt select,.opt .selbtn{height:48px;border-radius:var(--r-m);border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+.lf input:focus{border-color:var(--acc);outline:none}
+.hseg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--surface-2);border-radius:14px;padding:3px;margin-top:14px}
+.hseg button{height:44px;border:0;border-radius:11px;background:none;font-size:14px;font-weight:600;color:var(--mute);transition:background-color var(--t) var(--ease),color var(--t) var(--ease)}
+.hseg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+.ck{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px}
+.ck input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:var(--r-m);background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:16px;transition:transform var(--t) var(--ease),opacity var(--t) var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.s{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn .i{width:18px;height:18px}
+.brow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.brow .btn{flex:1 1 180px}
+.why{font-size:14px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}
+.reasons{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font-size:13px;color:var(--mute)}
+.reasons span{display:inline-flex;align-items:center;gap:4px}
+.reasons b{color:var(--ink);font-weight:600}
+.reasons .i{width:14px;height:14px;color:var(--err)}
+.qi.done .info,.qi.done .cov{opacity:.62}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;font-size:15px;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt select,.opt .selbtn{width:auto}
+.opt input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);margin:0}
+#autoProg{margin:12px 0 0;font-size:14px}
+.meter{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .3s var(--ease)}
+details.log summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-size:14px;color:var(--mute)}
+#autoLog{max-height:260px;overflow:auto;background:var(--surface-2);border-radius:var(--r-m);padding:12px;font:12px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}
+.unres{font-size:14px;color:var(--mute)}
+.unres .chip{margin:6px 6px 0 0}
+
+/* ---------- self-drawn select (bubble window: the system picker cannot open over other apps) ---------- */
+.selhid{display:none!important}
+.selbtn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.selbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selbtn .i{width:18px;height:18px;opacity:.7}
+select[hidden]+.selbtn{display:none}
+.pick{position:fixed;inset:0;z-index:20;background:var(--scrim);display:flex;align-items:flex-end;animation:fade var(--t) var(--ease)}
+.pick-in{width:100%;max-height:70vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;padding:8px 8px 16px;box-shadow:var(--shadow-pop);animation:rise 220ms var(--ease)}
+.pick-in button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:none;font-size:16px;text-align:left}
+.pick-in button[aria-selected=true]{background:var(--acc-soft);color:var(--acc-text);font-weight:600}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{transform:translateY(24px);opacity:.6}}
+
+/* ---------- bubble window (?bubble=1): compact chrome, the native panel is ~70% of the screen ---------- */
+html.bubble .band{padding:10px 0 12px}
+html.bubble .brand{margin-bottom:10px;gap:10px}
+html.bubble .disc{width:30px;height:30px}
+html.bubble h1{font-size:17px}
+html.bubble .sub,html.bubble .tips,html.bubble .tips+*,html.bubble #intro h2:nth-of-type(2){display:none}
+html.bubble .tabs{margin-bottom:10px}
+html.bubble .tabs button{height:38px;font-size:14px}
+html.bubble .fields{grid-template-columns:minmax(0,1fr);gap:8px}
+html.bubble .fld>span{display:none}
+html.bubble main{padding:12px 12px 48px}
+html.bubble .card{padding:12px}
+html.bubble .cov{width:60px;height:60px}
+html.bubble .go{flex:1 0 auto}
 </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 9V5.5A2.5 2.5 0 0 0 12.5 3h-7A2.5 2.5 0 0 0 3 5.5v7A2.5 2.5 0 0 0 5.5 15H9"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.5c0 5.8-7.5 10.4-7.5 10.4z"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+ <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+ <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.9A8 8 0 1 1 20.5 11.5z"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+</svg>
 <header class="band">
  <div class="wrap">
-  <div class="brand"><div class="disc" aria-hidden="true"></div><div><h1>Album Finder</h1><p class="sub">Từ tên bài hát ra album chứa nó — để tìm trên Soulseek</p></div><button type="button" id="install" hidden>Cài app</button></div>
+  <div class="brand"><div class="disc" aria-hidden="true"></div><div class="bt"><h1>Album Finder</h1><p class="sub">Từ tên bài hát ra album chứa nó, để tìm trên Soulseek</p></div><button type="button" class="hbtn" id="install" hidden>Cài app</button><button type="button" class="hbtn" id="bubbleOn" hidden><svg class="i" aria-hidden="true"><use href="#i-bubble"/></svg>Bong bóng</button><button type="button" class="hbtn ic" id="toFull" aria-label="Mở toàn màn hình" hidden><svg class="i" aria-hidden="true"><use href="#i-full"/></svg></button><button type="button" class="hbtn ic" id="toMin" aria-label="Thu nhỏ thành bong bóng" hidden><svg class="i" aria-hidden="true"><use href="#i-min"/></svg></button></div>
   <nav class="tabs" role="tablist" aria-label="Chế độ"><button type="button" role="tab" data-tab="search" aria-selected="true">Tìm album</button><button type="button" role="tab" data-tab="lfm" aria-selected="false">Lịch sử nghe</button></nav>
   <form id="f" autocomplete="off">
    <div class="fields">
@@ -68,77 +256,16 @@ form{display:grid;gap:12px}
    <div class="row">
     <div class="seg" role="group" aria-label="Nguồn dữ liệu"><button type="button" data-src="mb" aria-pressed="true">MusicBrainz</button><button type="button" data-src="it" aria-pressed="false">Apple Music</button></div>
     <select id="cc" aria-label="Kho Apple Music theo quốc gia" hidden><option value="US">US</option><option value="JP">Nhật</option><option value="VN">Việt Nam</option><option value="KR">Hàn</option><option value="GB">UK</option></select>
-    <button class="go" type="submit">Tìm album</button>
+    <button class="go" type="submit"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Tìm album</button>
    </div>
   </form>
  </div>
 </header>
 
-<style>
-main{padding:18px 16px 64px}
-#status{font-size:14px;color:var(--mute);margin:0 0 12px;min-height:21px}
-#shared{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--accSoft);font-size:14px;overflow-wrap:anywhere}
-#status.err{color:#c23b22}
-.spin{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px;background:conic-gradient(var(--acc) 0 25%,var(--ink) 25% 50%,var(--acc) 50% 75%,var(--ink) 75%);animation:sp 1s linear infinite}
-@keyframes sp{to{transform:rotate(1turn)}}
-.bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
-.bar::-webkit-scrollbar{display:none}
-.wrapb{flex-wrap:wrap;overflow:visible}
-.lbl{flex:none;align-self:center;font-size:13px;color:var(--mute)}
-.chip{flex:none;height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip small{opacity:.6;margin-left:6px;font-size:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.top{display:flex;gap:14px}
-.cov{width:78px;height:78px;flex:none;border-radius:6px;overflow:hidden;background:radial-gradient(circle,#c9ccd8 0 13%,#0d0d10 14% 16%,#24252b 17% 45%,#33343b 46% 47%,#1c1d22 48% 70%,#2c2d33 71% 72%,#1c1d22 73%);box-shadow:0 1px 0 rgba(0,0,0,.08)}
-.cov img{width:100%;height:100%;object-fit:cover;display:block}
-.info h3{margin:0;font:600 17px/1.25 Archivo,system-ui,sans-serif;overflow-wrap:anywhere}
-.meta{margin:4px 0 0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 7px;border-radius:5px;background:var(--accSoft);color:var(--acc);margin-right:5px}
-.tag.w{background:var(--warn);color:var(--warnInk)}
-.hit{margin:4px 0 0;font-size:14px}
-.as{margin:2px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.q{display:flex;align-items:center;gap:8px;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px}
-.q code{flex:1;font:500 15px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-.q .why{display:block;font:12px/1.3 system-ui,sans-serif;color:var(--mute)}
-.cp{flex:none;height:40px;min-width:64px;padding:0 14px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
-@media (prefers-color-scheme:dark){.cp{color:#0e0f12}}
-.cp.s{background:none;color:var(--acc);border:1px solid var(--line)}
-.acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.lk{height:40px;padding:0 10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;border-radius:8px}
-.lk:hover{background:var(--accSoft)}
-.more{display:grid;gap:6px}
-.more .q{margin-top:0}
-.more .q code{font-size:14px}
-.tl{margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
-.tlh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:14px;color:var(--mute)}
-.tlh select{height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:14px;max-width:100%}
-.tlh a{color:var(--acc);font-weight:600;white-space:nowrap}
-.load{font-size:14px;color:var(--mute);margin:4px 0}
-ol.trk{list-style:none;margin:0;padding:0}
-.trk li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;padding:7px 8px;border-radius:8px;font-size:15px}
-.trk li.dh{display:block;font-size:13px;font-weight:600;color:var(--mute);padding:10px 8px 2px}
-.trk .n{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
-.trk .d{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.trk .t{overflow-wrap:anywhere}
-.trk li.on{background:var(--hl);font-weight:600}
-.trk li.on .n{color:var(--acc)}
-.trk small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.moreres{display:block;width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
-.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px}
-.empty p{margin:0 0 8px}
-#intro h2{font:600 18px/1.2 Archivo,system-ui,sans-serif;margin:6px 0 10px}
-.steps{margin:0 0 22px;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
-.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;counter-increment:s}
-.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:600 15px Archivo,system-ui,sans-serif}
-.tips{margin:0 0 22px;padding-left:1.2em;display:grid;gap:6px;color:var(--mute);font-size:15px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;max-width:calc(100vw - 32px);pointer-events:none;z-index:9;overflow-wrap:anywhere}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-</style>
 <main class="wrap">
 <div id="searchView">
- <p id="shared" hidden></p>
- <p id="status" role="status" aria-live="polite"></p>
+ <p id="shared" class="note" hidden></p>
+ <p id="status" class="status" role="status" aria-live="polite"></p>
  <div id="artistBar" class="bar" hidden></div>
  <div id="catBar" class="bar" hidden></div>
  <div id="list"></div>
@@ -148,7 +275,7 @@ ol.trk{list-style:none;margin:0;padding:0}
   <ol class="steps">
    <li><div><b>Nhập tên bài hát</b>, thêm nghệ sĩ để ra đúng bài. Đang nghe trên YouTube Music, Spotify hay YouTube thì bấm <b>Chia sẻ → Album Finder</b>, app tự điền và tìm.</div></li>
    <li><div><b>Chọn album</b> trong danh sách, bấm “Xem tracklist” để chắc bài bạn cần có trong đó (bài khớp được tô màu).</div></li>
-   <li><div><b>Bấm Seeker</b> rồi chọn <b>“Search Here”</b> trong menu Chia sẻ: Seeker mở sẵn ô tìm với tên album. Hoặc bấm Copy rồi tự dán.</div></li>
+   <li><div id="step3"><b>Bấm Seeker</b> rồi chọn <b>“Search Here”</b> trong menu Chia sẻ: Seeker mở sẵn ô tìm với tên album. Hoặc bấm Copy rồi tự dán.</div></li>
   </ol>
   <h2>Mẹo</h2>
   <ul class="tips">
@@ -162,51 +289,14 @@ ol.trk{list-style:none;margin:0;padding:0}
  </section>
 </div>
 
-<style>
-#lfmView h2{font:600 18px/1.2 Archivo,system-ui,sans-serif;margin:0 0 6px}
-.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
-@media(max-width:560px){.lgrid{grid-template-columns:minmax(0,1fr)}}
-.lf{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-.lf a{color:var(--acc);font-weight:600}
-.lf input,.lf select,.opt select{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
-.hseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:12px}
-.hseg button{height:42px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:600;color:var(--mute)}
-.hseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
-.ck input{width:20px;height:20px;accent-color:var(--acc);flex:none}
-.btn{height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;font-size:16px}
-@media (prefers-color-scheme:dark){.btn{color:#0e0f12}}
-.btn.s{background:none;color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.45}
-.brow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
-.brow .btn{flex:1 1 180px}
-#lfStatus{font-size:14px;color:var(--mute);margin:4px 0 12px;min-height:21px}
-#lfStatus.err{color:#c23b22}
-.why{font-size:13px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}
-.why b{color:var(--ink);font-weight:600}
-.badge{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 7px;border-radius:5px;margin-right:5px}
-.badge.ok{background:#dff3e6;color:#13643a}
-.badge.no{background:var(--warn);color:var(--warnInk)}
-@media (prefers-color-scheme:dark){.badge.ok{background:#173b27;color:#8fe0b0}}
-.qi.done{opacity:.62}
-.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
-.opt select{width:auto}
-#autoProg{margin:10px 0 0;font-size:14px}
-.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
-.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
-details.log summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--mute)}
-#autoLog{max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}
-.unres{font-size:14px;color:var(--mute)}
-.unres button{margin:4px 6px 0 0}
-</style>
 <section id="lfmView" hidden>
  <div class="card" id="lfmSet">
   <h2>Album cần tải từ lịch sử nghe</h2>
   <p class="why" id="lfHelp"></p>
-  <div class="hseg" role="group" aria-label="Nguồn lịch sử nghe"><button type="button" data-hs="lb" aria-pressed="true">ListenBrainz · miễn phí</button><button type="button" data-hs="lf" aria-pressed="false">Last.fm · cần Pro</button></div>
+  <div class="hseg" role="group" aria-label="Nguồn lịch sử nghe"><button type="button" data-hs="lb" aria-pressed="true">ListenBrainz, miễn phí</button><button type="button" data-hs="lf" aria-pressed="false">Last.fm, cần Pro</button></div>
   <div class="lgrid">
    <label class="lf"><span id="lfUserLbl">Tên người dùng ListenBrainz</span><input id="lfUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="vd: akichiro"></label>
-   <label class="lf" id="lfKeyWrap"><span>API key Last.fm (tài khoản Pro) · <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">tạo key</a></span><input id="lfKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 ký tự"></label>
+   <label class="lf" id="lfKeyWrap"><span>API key Last.fm (tài khoản Pro), <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">tạo key</a></span><input id="lfKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 ký tự"></label>
    <label class="lf">Lấy bài nghe ít nhất<select id="lfMin"><option value="2">2 lần</option><option value="3" selected>3 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="0">Không lấy theo số lần</option></select></label>
    <label class="lf">Trong khoảng<select id="lfPeriod"><option value="7day">7 ngày qua</option><option value="1month" selected>30 ngày qua</option><option value="3month">3 tháng qua</option><option value="6month">6 tháng qua</option><option value="12month">12 tháng qua</option><option value="overall">Từ trước tới nay</option></select></label>
   </div>
@@ -214,14 +304,14 @@ details.log summary{cursor:pointer;min-height:40px;display:flex;align-items:cent
   <label class="ck"><input type="checkbox" id="lfAuto"> Tự quét khi mở app (tối đa 1 lần mỗi 12 giờ)</label>
   <div class="brow"><button type="button" class="btn" id="lfScan">Quét lịch sử</button><button type="button" class="btn s" id="lfCancel" hidden>Dừng quét</button></div>
  </div>
- <p id="lfStatus" role="status" aria-live="polite"></p>
+ <p id="lfStatus" class="status" role="status" aria-live="polite"></p>
  <div class="card" id="auto" hidden>
   <h2>Tự tải bằng Seeker</h2>
   <p class="why" id="autoSvc"></p>
-  <div class="opt"><span>Ưu tiên FLAC</span><input type="checkbox" id="apFlac" checked style="width:22px;height:22px;accent-color:var(--acc)"></div>
+  <div class="opt"><span>Ưu tiên FLAC</span><input type="checkbox" id="apFlac" checked></div>
   <div class="opt"><span>Chờ kết quả tìm mỗi album</span><select id="apWait"><option value="10">10 giây</option><option value="15" selected>15 giây</option><option value="25">25 giây</option><option value="40">40 giây</option></select></div>
-  <div class="opt"><span>Chạy thử: chỉ chọn thư mục, không bấm tải</span><input type="checkbox" id="apDry" style="width:22px;height:22px;accent-color:var(--acc)"></div>
-  <div class="brow"><button type="button" class="btn" id="apStart">Tự tải</button><button type="button" class="btn s" id="apStop" hidden>Dừng</button></div>
+  <div class="opt"><span>Chạy thử: chỉ chọn thư mục, không bấm tải</span><input type="checkbox" id="apDry"></div>
+  <div class="brow"><button type="button" class="btn" id="apStart"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Tự tải</span></button><button type="button" class="btn s" id="apStop" hidden><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg>Dừng</button></div>
   <p id="autoProg" hidden></p><div class="meter" id="autoMeter" hidden><i></i></div>
   <details class="log"><summary>Nhật ký lần chạy gần nhất</summary><pre id="autoLog">Chưa chạy lần nào.</pre><button type="button" class="btn s" id="apCopyLog">Copy nhật ký</button></details>
  </div>
@@ -240,6 +330,11 @@ const S={src:'mb',groups:[],view:[],cat:'all',art:'all',orig:true,mode:'song',to
 const CATS=['Album','EP','Single','OST','Tổng hợp','Live','Remix','Khác'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const sent=parts=>parts.filter(Boolean).map(p=>{p=String(p).trim().replace(/\.+$/,'');return p[0].toUpperCase()+p.slice(1)}).join('. ')+'.';
+const skel=n=>Array.from({length:n},()=>'<div class="card sk" aria-hidden="true"><div class="top"><div class="cov"></div><div class="info"><i style="width:64%"></i><i style="width:42%"></i><i style="width:54%"></i></div></div></div>').join('');
+const ic=(n,c)=>`<svg class="i${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const BUBBLE=/[?&]bubble=1/.test(location.search); // trang đang chạy trong khung bong bóng của app Android
+document.documentElement.classList.toggle('bubble',BUBBLE);
 const norm=s=>(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
 const isLatin=s=>!!s&&!/[^\u0000-\u024f\u1e00-\u1eff]/.test(s);
 const year=d=>(d||'').slice(0,4);
@@ -247,7 +342,9 @@ const dur=ms=>{if(!ms)return'';const s=Math.round(ms/1000);return Math.floor(s/6
 const NATIVE=window.Autopilot||null; // có khi chạy trong app Android Album Finder
 const canShare=!!NATIVE||typeof navigator.share==='function';
 // nút gửi sang Seeker (qua menu Chia sẻ của Android) + nút Copy
-const qBtns=(q,small)=>(canShare?`<button type="button" class="cp${small?' s':''}" data-share="${esc(q)}">Seeker</button>`:'')+`<button type="button" class="cp${canShare||small?' s':''}" data-copy="${esc(q)}">Copy</button>`;
+const qBtns=(q,small)=>small
+ ?(canShare?`<button type="button" class="cp s ic" data-share="${esc(q)}" aria-label="Gửi sang Seeker">${ic('send')}</button>`:'')+`<button type="button" class="cp s ic" data-copy="${esc(q)}" aria-label="Copy">${ic('copy')}</button>`
+ :(canShare?`<button type="button" class="cp" data-share="${esc(q)}">${ic('send')}<span>Seeker</span></button>`:'')+`<button type="button" class="cp${canShare?' s ic':''}" data-copy="${esc(q)}" aria-label="Copy">${ic('copy')}${canShare?'':'<span>Copy</span>'}</button>`;
 
 /* ---------- mạng ---------- */
 let mbLast=0,mbQ=Promise.resolve();
@@ -292,7 +389,7 @@ function latinName(a){
 const STR={Official:0,Promotion:1,Bootleg:2};
 const FR=f=>/^(cd|sacd|hdcd|shm|blu-spec)/i.test(f)?0:/digital/i.test(f)?1:!f?2:/vinyl|cassette|"/i.test(f)?3:/dvd|blu-ray|video|vhs/i.test(f)?5:2;
 const edSort=(a,b)=>(STR[a.status]??3)-(STR[b.status]??3)||FR(a.format)-FR(b.format)||(a.date||'9999').localeCompare(b.date||'9999');
-const edLabel=e=>[year(e.date)||'?',e.country,e.format,e.count?e.count+' bài':'',e.status&&e.status!=='Official'?e.status:'',e.dis].filter(Boolean).join(' · ');
+const edLabel=e=>[year(e.date)||'?',e.country,e.format,e.count?e.count+' bài':'',e.status&&e.status!=='Official'?e.status:'',e.dis].filter(Boolean).join(', ');
 function newGroup(o){return Object.assign({alt:new Set(),recs:new Map(),vars:new Set(),orig:false,eds:null,num:'',total:0,date:'',va:false,la:''},o)}
 function groupMB(recs,song=S.song,pick=S.pick){
  const uv=variant(song),G=new Map();
@@ -366,7 +463,7 @@ function queries(g){
 }
 
 /* ---------- hiển thị ---------- */
-function status(msg,err,spin){E.st.className=err?'err':'';E.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(msg)}
+function status(msg,err,spin){E.st.className='status'+(err?' err':'');E.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(msg)}
 const passes=g=>(!S.orig||S.mode!=='song'||g.orig)&&(S.art==='all'||g.qa===S.art);
 function renderBars(){
  let ah='';
@@ -383,7 +480,7 @@ function renderBars(){
  if(S.cat!=='all'&&!cnt[S.cat])S.cat='all';
  let ch='';
  if(S.groups.length)ch=`<button class="chip" data-cat="all" aria-pressed="${S.cat==='all'}">Tất cả<small>${base.length}</small></button>`+CATS.filter(c=>cnt[c]).map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.cat===c}">${c}<small>${cnt[c]}</small></button>`).join('');
- if(S.mode==='song'&&S.groups.some(g=>g.vars.size))ch+=`<button class="chip" data-orig aria-pressed="${S.orig}">${S.orig?'✓ ':''}Chỉ bản gốc</button>`;
+ if(S.mode==='song'&&S.groups.some(g=>g.vars.size))ch+=`<button class="chip" data-orig aria-pressed="${S.orig}">${S.orig?ic('check'):''}Chỉ bản gốc</button>`;
  E.cb.innerHTML=ch;E.cb.hidden=!ch;
 }
 function moreHTML(qs){return qs.slice(1).map(o=>`<div class="q"><code><span class="why">${esc(o.why)}</span>${esc(o.q)}</code>${qBtns(o.q,1)}</div>`).join('')}
@@ -395,12 +492,12 @@ function card(g,i){
  if(!g.orig&&g.vars.size)tags.push(`<span class="tag w">${esc([...g.vars].join(', '))}</span>`);
  const ns=norm(S.song),seen=new Set();
  const matched=[...g.recs.values()].filter(r=>norm(r.title)!==ns&&!(r.v&&g.orig&&S.orig)).map(r=>r.title+(r.v?` (${r.v})`:'')).filter(t=>!seen.has(t)&&seen.add(t)).slice(0,3);
- const hit=S.mode==='song'?[g.num?'Bài '+g.num+(g.total?` / ${g.total} bài`:''):'',g.eds&&g.eds.length>1?g.eds.length+' phiên bản':''].filter(Boolean).join(' · '):(g.total?g.total+' bài':'');
+ const hit=S.mode==='song'?[g.num?'Bài '+g.num+(g.total?` trên ${g.total} bài`:''):'',g.eds&&g.eds.length>1?g.eds.length+' phiên bản':''].filter(Boolean).join(', '):(g.total?g.total+' bài':'');
  return `<article class="card" data-i="${i}">
 <div class="top"><div class="cov">${cover?`<img loading="lazy" alt="" src="${esc(cover)}">`:''}</div>
-<div class="info"><h3>${esc(g.title)}</h3><p class="meta">${tags.join('')}${esc(g.artist)}${g.date?' · '+esc(year(g.date)):''}</p>${hit?`<p class="hit">${esc(hit)}</p>`:''}${matched.length?`<p class="as">Khớp: ${esc(matched.join(' · '))}</p>`:''}</div></div>
+<div class="info"><h3>${esc(g.title)}</h3><p class="meta">${tags.join('')}<span>${esc(g.artist)}</span>${g.date?`<span class="num">${esc(year(g.date))}</span>`:''}</p>${hit?`<p class="hit">${esc(hit)}</p>`:''}${matched.length?`<p class="as">Khớp: ${esc(matched.join(', '))}</p>`:''}</div></div>
 <div class="q"><code>${esc(q)}</code>${qBtns(q)}</div>
-<div class="acts"><button type="button" class="lk" data-open aria-expanded="false">Xem tracklist</button><button type="button" class="lk" data-more aria-expanded="false"${qs.length>1?'':' hidden'}>Query khác (${qs.length-1})</button></div>
+<div class="acts"><button type="button" class="lk" data-open aria-expanded="false">${ic('list')}<span>Xem tracklist</span></button><button type="button" class="lk" data-more aria-expanded="false"${qs.length>1?'':' hidden'}>${ic('chev')}<span>Query khác (${qs.length-1})</span></button></div>
 <div class="more" hidden>${moreHTML(qs)}</div>
 <div class="tl" hidden></div></article>`;
 }
@@ -409,11 +506,11 @@ function renderList(){
  if(!S.groups.length){
   status('');
   const alt=S.src==='mb'?'Apple Music':'MusicBrainz';
-  E.list.innerHTML=`<div class="empty"><p><b>Không tìm thấy ${S.mode==='song'?'album nào có “'+esc(S.song)+'”':'nghệ sĩ “'+esc(S.artist)+'”'}.</b></p><p>${S.src==='mb'?'Nhạc Nhật/Hàn: thử tên gốc (vd アイドル thay vì Idol), hoặc bỏ bớt từ trong tên bài.':'Thử đổi kho quốc gia (US/Nhật/Việt Nam) hoặc bỏ bớt từ trong tên bài.'}</p><button type="button" class="cp" data-switch>Thử với ${alt}</button></div>`;
+  E.list.innerHTML=`<div class="empty"><p><b>Không tìm thấy ${S.mode==='song'?'album nào có “'+esc(S.song)+'”':'nghệ sĩ “'+esc(S.artist)+'”'}.</b></p><p>${S.src==='mb'?'Nhạc Nhật/Hàn: thử tên gốc (vd アイドル thay vì Idol), hoặc bỏ bớt từ trong tên bài.':'Thử đổi kho quốc gia (US/Nhật/Việt Nam) hoặc bỏ bớt từ trong tên bài.'}</p><button type="button" class="btn s" data-switch>Thử với ${alt}</button></div>`;
   return;
  }
  const hid=S.groups.filter(g=>!g.orig).length;
- status([v.length+' kết quả',S.pick&&S.src==='mb'?'nghệ sĩ: '+S.pick.name:'',S.mode==='song'&&S.orig&&hid?'ẩn '+hid+' album chỉ có bản live/instrumental/remix':'',S.count>100&&S.artist?S.count+' bản ghi khớp, đang dùng 100 bản sát nhất':'',S.mode==='song'&&!S.artist?'thêm tên nghệ sĩ để ra đúng bài hơn':'',S.note].filter(Boolean).join(' · '));
+ status(sent([v.length+' kết quả',S.pick&&S.src==='mb'?'nghệ sĩ: '+S.pick.name:'',S.mode==='song'&&S.orig&&hid?'ẩn '+hid+' album chỉ có bản live/instrumental/remix':'',S.count>100&&S.artist?S.count+' bản ghi khớp, đang dùng 100 bản sát nhất':'',S.mode==='song'&&!S.artist?'thêm tên nghệ sĩ để ra đúng bài hơn':'',S.note]));
  E.list.innerHTML=v.length?v.slice(0,S.lim).map(card).join('')+(v.length>S.lim?`<button type="button" class="moreres" data-moreres>Hiện thêm ${Math.min(40,v.length-S.lim)} kết quả</button>`:''):'<div class="empty"><p>Không có kết quả với bộ lọc này.</p></div>';
 }
 
@@ -431,7 +528,7 @@ async function loadEds(g){
  g.eds.sort(edSort);g.edId=g.eds[0]?.id;
 }
 function rows(media){
- return media.map(m=>(media.length>1?`<li class="dh">Đĩa ${esc(m.pos)}${m.format?' · '+esc(m.format):''}${m.title?' · '+esc(m.title):''}</li>`:'')+m.tracks.map(t=>`<li${t.hit?' class="on"':''}><span class="n">${esc(t.n)}</span><span class="t">${esc(t.title)}${t.artist?`<small>${esc(t.artist)}</small>`:''}</span><span class="d">${dur(t.len)}</span></li>`).join('')).join('');
+ return media.map(m=>(media.length>1?`<li class="dh">Đĩa ${esc(m.pos)}${m.format?', '+esc(m.format):''}${m.title?', '+esc(m.title):''}</li>`:'')+m.tracks.map(t=>`<li${t.hit?' class="on"':''}><span class="n">${esc(t.n)}</span><span class="t">${esc(t.title)}${t.artist?`<small>${esc(t.artist)}</small>`:''}</span><span class="d">${dur(t.len)}</span></li>`).join('')).join('');
 }
 async function loadTL(c,g){
  const box=c.querySelector('.tl'),ns=norm(S.song);
@@ -450,17 +547,17 @@ async function loadTL(c,g){
    const tr=(d.results||[]).filter(x=>x.wrapperType==='track').sort((a,b)=>a.discNumber-b.discNumber||a.trackNumber-b.trackNumber);
    const by=new Map();tr.forEach(t=>{if(!by.has(t.discNumber))by.set(t.discNumber,[]);by.get(t.discNumber).push(t)});
    media=[...by].map(([n,ts])=>({pos:n,format:'',title:'',tracks:ts.map(t=>({n:t.trackNumber,title:t.trackName,artist:norm(t.artistName)!==norm(g.artist)?t.artistName:'',len:t.trackTimeMillis,hit:g.recs.has(t.trackId)||(ns.length>1&&norm(t.trackName).includes(ns))}))}));
-   link=g.url;head=`<span>${esc([year(g.date),tr.length?tr.length+' bài':''].filter(Boolean).join(' · '))}</span>`;
+   link=g.url;head=`<span>${esc([year(g.date),tr.length?tr.length+' bài':''].filter(Boolean).join(', '))}</span>`;
    if(!tr.length){box.innerHTML='<p class="load">Apple Music không trả về tracklist cho album này (có thể không bán ở kho quốc gia đang chọn).</p>';return}
   }
-  box.innerHTML=`<div class="tlh">${head}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${g.src==='mb'?'MusicBrainz':'Apple Music'} ↗</a>`:''}</div><ol class="trk">${rows(media)}</ol>`;
+  box.innerHTML=`<div class="tlh">${head}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${g.src==='mb'?'MusicBrainz':'Apple Music'}${ic('ext')}</a>`:''}</div><ol class="trk">${rows(media)}</ol>`;
   box.dataset.ok=1;
  }catch(e){box.innerHTML=`<p class="load">${esc(e.message)} <button type="button" class="lk" data-retry>Thử lại</button></p>`}
 }
 function refreshMore(c,g){
  const qs=queries(g),b=c.querySelector('[data-more]');
  c.querySelector('.more').innerHTML=moreHTML(qs);
- b.hidden=qs.length<2;b.textContent=`Query khác (${qs.length-1})`;
+ b.hidden=qs.length<2;b.innerHTML=ic('chev')+`<span>Query khác (${qs.length-1})</span>`;
 }
 
 /* ---------- tìm kiếm ---------- */
@@ -519,10 +616,10 @@ async function search(arid){
  const tok=++S.tok;
  Object.assign(S,{song,artist,mode:song?'song':'artist',cat:'all',art:'all',lim:40,groups:[],view:[],count:0,note:''});
  if(!arid){S.artists=[];S.pick=null}
- E.intro.hidden=true;E.list.innerHTML='';E.ab.hidden=E.cb.hidden=true;
+ E.intro.hidden=true;E.list.innerHTML=skel(3);E.ab.hidden=E.cb.hidden=true;
  saveHist(song,artist);
  try{if(S.src==='mb')await runMB(tok,arid);else await runIT(tok)}
- catch(e){if(tok===S.tok)status(e.message,1)}
+ catch(e){if(tok===S.tok){status(e.message,1);E.list.innerHTML=''}}
 }
 
 /* ---------- lịch sử, copy ---------- */
@@ -587,7 +684,7 @@ async function parseShared(title,text,url){
 async function handleShared(title,text,url){
  setTab('search');
  const tok=++S.tok;
- E.intro.hidden=true;E.list.innerHTML='';E.ab.hidden=E.cb.hidden=true;E.shared.hidden=true;
+ E.intro.hidden=true;E.list.innerHTML=skel(3);E.ab.hidden=E.cb.hidden=true;E.shared.hidden=true;
  status('Đang đọc nội dung được chia sẻ…',0,1);
  let r=null;try{r=await parseShared(title||'',text||'',url||'')}catch(e){}
  if(tok!==S.tok)return;
@@ -628,7 +725,7 @@ E.list.addEventListener('click',async e=>{
  if(b.hasAttribute('data-switch')){setSrc(S.src==='mb'?'it':'mb');search();return}
  const c=b.closest('.card');if(!c)return;const g=S.view[+c.dataset.i];
  if(b.hasAttribute('data-more')){const m=c.querySelector('.more');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)}
- else if(b.hasAttribute('data-open')){const box=c.querySelector('.tl'),open=box.hidden;box.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Ẩn tracklist':'Xem tracklist';if(open&&!box.dataset.ok)loadTL(c,g)}
+ else if(b.hasAttribute('data-open')){const box=c.querySelector('.tl'),open=box.hidden;box.hidden=!open;b.setAttribute('aria-expanded',open);b.innerHTML=ic('list')+`<span>${open?'Ẩn tracklist':'Xem tracklist'}</span>`;if(open&&!box.dataset.ok)loadTL(c,g)}
  else if(b.hasAttribute('data-retry'))loadTL(c,g);
 });
 E.list.addEventListener('change',e=>{const s=e.target.closest('select[data-ed]');if(!s)return;const c=s.closest('.card'),g=S.view[+c.dataset.i];g.edId=s.value;loadTL(c,g)});
@@ -641,7 +738,7 @@ const L={hs:'lb',items:ls.get(LK.items,[]),unres:[],filter:'todo',tok:0,stop:fal
 const F={user:$('#lfUser'),key:$('#lfKey'),keyWrap:$('#lfKeyWrap'),userLbl:$('#lfUserLbl'),help:$('#lfHelp'),min:$('#lfMin'),period:$('#lfPeriod'),loved:$('#lfLoved'),auto:$('#lfAuto'),scan:$('#lfScan'),cancel:$('#lfCancel'),st:$('#lfStatus'),bar:$('#lfBar'),list:$('#lfList'),unres:$('#lfUnres'),box:$('#auto'),svc:$('#autoSvc'),flac:$('#apFlac'),wait:$('#apWait'),dry:$('#apDry'),start:$('#apStart'),stop:$('#apStop'),prog:$('#autoProg'),meter:$('#autoMeter'),log:$('#autoLog'),copyLog:$('#apCopyLog')};
 const PERIOD_TXT={'7day':'7 ngày qua','1month':'30 ngày qua','3month':'3 tháng qua','6month':'6 tháng qua','12month':'12 tháng qua','overall':'toàn bộ lịch sử'};
 const LFERR={6:'Không tìm thấy người dùng Last.fm này.',10:'API key không hợp lệ, kiểm tra lại 32 ký tự.',17:'Hồ sơ Last.fm này đang để riêng tư.',26:'API key đã bị khoá.',29:'Last.fm đang giới hạn tốc độ, thử lại sau ít phút.'};
-function lfStatus(m,err,spin){F.st.className=err?'err':'';F.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(m)}
+function lfStatus(m,err,spin){F.st.className='status'+(err?' err':'');F.st.innerHTML=(spin?'<span class="spin"></span>':'')+esc(m)}
 function loadSet(){const v=ls.get(LK.set,{});setHs(v.hs||'lb');F.user.value=v.user||'';F.key.value=v.key||'';if(v.min!=null)F.min.value=v.min;if(v.period)F.period.value=v.period;F.loved.checked=v.loved!==false;F.auto.checked=!!v.auto;if(v.flac!=null)F.flac.checked=v.flac;if(v.wait)F.wait.value=v.wait}
 function saveSet(){ls.set(LK.set,{hs:L.hs,user:F.user.value.trim(),key:F.key.value.trim(),min:F.min.value,period:F.period.value,loved:F.loved.checked,auto:F.auto.checked,flac:F.flac.checked,wait:F.wait.value})}
 async function lfm(params){
@@ -802,17 +899,17 @@ async function scan(){
   ls.set(LK.items,L.items);if(!L.stop&&!netErr)ls.set(LK.last,Date.now());
   const done=ls.get(LK.done,{}),todo=L.items.filter(i=>!done[i.id]);
   L.filter='todo';L.sel=new Set(todo.map(i=>i.id));
-  lfStatus([`${L.items.length} album từ ${n}/${cands.length} bài`,`${todo.length} album chưa tải`,unres.length?`${unres.length} bài không tìm được album`:'',netErr?netErr+' Bấm Quét lịch sử lần nữa để đi tiếp (bài đã tìm được không phải tìm lại).':L.stop?'đã dừng giữa chừng':''].filter(Boolean).join(' · '),!!netErr);
+  lfStatus(sent([`${L.items.length} album từ ${n}/${cands.length} bài`,`${todo.length} album chưa tải`,unres.length?`${unres.length} bài không tìm được album`:'',netErr?netErr+' Bấm Quét lịch sử lần nữa để đi tiếp (bài đã tìm được không phải tìm lại).':L.stop?'đã dừng giữa chừng':'']),!!netErr);
   renderQueue();
  }catch(e){if(tok===L.tok)lfStatus(e.message,1)}
  finally{if(tok===L.tok){F.scan.disabled=false;F.cancel.hidden=true}}
 }
 function qItem(i,d){
  const q=i.queries[0]?.q||'';
- const why=i.why.slice(0,4).map(w=>`<b>${esc(w.s)}</b>${w.p?' '+w.p+' lần':''}${w.l?' ♥':''}`).join(' · ')+(i.why.length>4?` · +${i.why.length-4} bài`:'');
+ const why=i.why.slice(0,4).map(w=>`<span><b>${esc(w.s)}</b>${w.p?`<span class="num">${w.p} lần</span>`:''}${w.l?`<span aria-label="đã thả tim">${ic('heart','fill')}</span>`:''}</span>`).join('')+(i.why.length>4?`<span>và ${i.why.length-4} bài khác</span>`:'');
  return `<article class="card qi${d?' done':''}" data-id="${esc(i.id)}">
 <div class="top"><div class="cov"><img loading="lazy" alt="" src="https://coverartarchive.org/release-group/${esc(i.id)}/front-250"></div>
-<div class="info"><h3>${esc(i.title)}</h3><p class="meta">${d?'<span class="badge ok">Đã tải</span>':''}<span class="tag">${esc(i.cat)}</span>${esc(i.artist)}${i.date?' · '+esc(year(i.date)):''}${i.total?' · '+i.total+' bài':''}</p><p class="why">Vì: ${why}</p></div></div>
+<div class="info"><h3>${esc(i.title)}</h3><p class="meta">${d?`<span class="tag ok">${ic('check')}Đã tải</span>`:''}<span class="tag">${esc(i.cat)}</span><span>${esc(i.artist)}</span>${i.date?`<span class="num">${esc(year(i.date))}</span>`:''}${i.total?`<span class="num">${i.total} bài</span>`:''}</p><p class="reasons"><span>Vì</span>${why}</p></div></div>
 <div class="q"><code>${esc(q)}</code>${qBtns(q)}</div>
 <div class="acts">${NATIVE&&!d?`<label class="ck"><input type="checkbox" data-sel${L.sel.has(i.id)?' checked':''}> Tự tải album này</label>`:''}<button type="button" class="lk" data-done>${d?'Bỏ đánh dấu đã tải':'Đánh dấu đã tải'}</button></div></article>`;
 }
@@ -838,13 +935,13 @@ function updateAuto(){
  let on=false,seeker=true;try{on=NATIVE.isServiceEnabled()}catch(e){}try{seeker=NATIVE.isSeekerInstalled()}catch(e){}
  F.svc.innerHTML=!seeker?'Chưa cài Seeker trên máy này.':on?'Khi chạy, app mở Seeker, tự bấm tìm, chọn thư mục tốt nhất (khớp tên album, ưu tiên FLAC, còn slot, nhanh) rồi bấm Download Folder. Đừng chạm màn hình lúc đang chạy; bấm nút Dừng nổi trên màn hình để dừng.':'Cần bật quyền Trợ năng cho Album Finder để app tự bấm trong Seeker. <button type="button" class="lk" id="apA11y">Mở cài đặt Trợ năng</button>';
  const n=L.items.filter(i=>L.sel.has(i.id)).length;
- F.start.textContent=(F.dry.checked?'Chạy thử ':'Tự tải ')+n+' album';
+ F.start.innerHTML=ic('down')+`<span>${F.dry.checked?'Chạy thử':'Tự tải'} ${n} album</span>`;
  F.start.disabled=!on||!seeker||!n||L.running;
 }
 function readState(){
  if(!NATIVE)return;let st;try{st=JSON.parse(NATIVE.getState())}catch(e){return}
  L.running=!!st.running;F.stop.hidden=!st.running;
- if(st.total){F.prog.hidden=F.meter.hidden=false;F.prog.textContent=st.running?`Đang xử lý ${Math.min(st.index+1,st.total)}/${st.total}: ${st.current||''}`:`Xong: ${st.ok||0} album ${st.dry?'đã chọn được thư mục (chạy thử)':'đã bấm tải'}, ${st.fail||0} album không được.`;F.meter.firstElementChild.style.width=((st.running?st.index:st.total)/st.total*100)+'%'}
+ if(st.total){F.prog.hidden=F.meter.hidden=false;F.prog.textContent=st.running?`Đang xử lý ${Math.min(st.index+1,st.total)}/${st.total}: ${st.current||''}`:`Xong: ${st.ok||0} album ${st.dry?'đã chọn được thư mục (chạy thử)':'đã bấm tải'}, ${st.fail||0} album không được.`;F.meter.firstElementChild.style.transform=`scaleX(${(st.running?st.index:st.total)/st.total})`}
  if(st.log)F.log.textContent=st.log;
  const done=ls.get(LK.done,{});let ch=false;
  for(const[id,r]of Object.entries(st.results||{}))if(r==='done'&&!done[id]){done[id]={t:Date.now(),by:'auto'};L.sel.delete(id);ch=true}
@@ -881,16 +978,46 @@ F.cancel.addEventListener('click',()=>{L.stop=true;F.cancel.hidden=true;lfStatus
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){readState();if(L.running&&!L.poll)L.poll=setInterval(readState,1000)}});
 
+/* ---------- bong bóng (app Android) ---------- */
+const HB={on:$('#bubbleOn'),full:$('#toFull'),min:$('#toMin')};
+if(NATIVE&&!BUBBLE)HB.on.hidden=false;
+if(NATIVE)$('#step3').innerHTML='<b>Bấm Seeker</b>: Seeker mở ngay với ô tìm đã điền tên album. Bật <b>Bong bóng</b> để Album Finder nổi trên Seeker, vừa xem bài vừa tải.';
+if(BUBBLE)HB.full.hidden=HB.min.hidden=false;
+HB.on.addEventListener('click',()=>{let r='';try{r=NATIVE.startBubble()}catch(e){}if(r==='need-permission')toast('Cho phép Album Finder “Hiển thị trên các ứng dụng khác”, rồi bấm Bong bóng lần nữa.');else if(r!=='ok')toast('Chưa bật được bong bóng.')});
+HB.full.addEventListener('click',()=>{try{NATIVE.openFull()}catch(e){}});
+HB.min.addEventListener('click',()=>{try{NATIVE.minimize()}catch(e){}});
+function closePick(){document.querySelector('.pick')?.remove()}
+function upSelect(sel){
+ if(sel.dataset.up)return;sel.dataset.up='1';
+ const b=document.createElement('button');b.type='button';b.className='selbtn';b.setAttribute('aria-haspopup','listbox');
+ const lab=()=>{const o=sel.options[sel.selectedIndex];b.innerHTML=`<span>${esc(o?o.text:'')}</span>`+ic('chev')};
+ sel._lab=lab;lab();sel.after(b);sel.classList.add('selhid');
+ sel.addEventListener('change',lab);
+ b.addEventListener('click',()=>{
+  closePick();
+  const name=sel.getAttribute('aria-label')||sel.closest('label')?.firstChild?.textContent?.trim()||'Chọn';
+  const sh=document.createElement('div');sh.className='pick';
+  sh.innerHTML=`<div class="pick-in" role="listbox" aria-label="${esc(name)}">`+[...sel.options].map((o,k)=>`<button type="button" role="option" data-k="${k}" aria-selected="${k===sel.selectedIndex}"><span>${esc(o.text)}</span>${k===sel.selectedIndex?ic('check'):''}</button>`).join('')+'</div>';
+  sh.addEventListener('click',e=>{const o=e.target.closest('[data-k]');if(o&&+o.dataset.k!==sel.selectedIndex){sel.selectedIndex=+o.dataset.k;sel.dispatchEvent(new Event('change',{bubbles:true}))}closePick()});
+  document.body.appendChild(sh);sh.querySelector('[aria-selected=true]')?.focus();
+ });
+}
+const syncSelects=()=>document.querySelectorAll('select[data-up]').forEach(x=>x._lab&&x._lab());
+if(BUBBLE){
+ document.querySelectorAll('select').forEach(upSelect);
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)(n.matches('select')?[n]:n.querySelectorAll('select')).forEach(upSelect)}).observe(document.body,{childList:true,subtree:true});
+ addEventListener('keydown',e=>{if(e.key==='Escape')closePick()});
+}
 try{const s=localStorage.getItem('albumfinder-src');if(s)setSrc(s);const c=localStorage.getItem('albumfinder-cc');if(c)E.cc.value=c}catch(e){}
 renderHist();
-loadSet();renderQueue();
+loadSet();renderQueue();syncSelects();
 setTab(ls.get(LK.tab,null)==='lfm'?'lfm':'search');
 if(NATIVE){readState();if(L.running)L.poll=setInterval(readState,1000)}
 if(F.auto.checked&&F.user.value&&(L.hs==='lb'||F.key.value)&&Date.now()-ls.get(LK.last,0)>12*36e5)scan();
 // mở từ menu Chia sẻ của Android: ./?title=…&text=…&url=…
 const P=new URLSearchParams(location.search);
 if(['title','text','url'].some(k=>P.get(k))){
- try{history.replaceState(null,'',location.pathname)}catch(e){}
+ try{history.replaceState(null,'',location.pathname+(BUBBLE?'?bubble=1':''))}catch(e){}
  handleShared(P.get('title'),P.get('text'),P.get('url'));
 }
 }
